@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+client/dist/
+dist/
+
+# Environment & OS files
+.env
+.env.*
+.DS_Store
+*.log
+
+# SQLite transient journal files (KEEP server/data/supermarket.db committed!)
+*.db-wal
+*.db-shm
+*.db-journal

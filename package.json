@@ -1,0 +1,21 @@
+{
+  "name": "cse3cwa-autonomous-supermarket",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CSE3CWA Assessment 4 — Swanston Autonomous Market (Melbourne CBD): Simulation, Intelligent Operations & Commercial Assurance",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "setup": "npm install",
+    "dev": "concurrently -n SERVER,CLIENT -c green,cyan \"npm run dev --workspace=server\" \"npm run dev --workspace=client\"",
+    "seed": "npm run seed --workspace=server",
+    "qa": "npm run qa --workspace=server",
+    "build": "npm run build --workspace=client",
+    "start": "npm run start --workspace=server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
