@@ -1,0 +1,26 @@
+export function fmtAUD(value) {
+  const num = Number(value || 0);
+  const abs = Math.abs(num).toLocaleString('en-AU', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return num < 0 ? `-A$${abs}` : `A$${abs}`;
+}
+
+export function fmtInt(value) {
+  return Number(value || 0).toLocaleString('en-AU');
+}
+
+export function fmtPct(value) {
+  return `${Number(value || 0).toFixed(2)}%`;
+}
+
+export function severityClass(severity) {
+  if (severity === 'CRITICAL') return 'pill-critical';
+  if (severity === 'WARNING') return 'pill-warning';
+  return 'pill-info';
+}
+
+export function conditionLabel(type) {
+  return String(type || '').replace(/_/g, ' ');
+}
