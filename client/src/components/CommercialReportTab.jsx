@@ -12,121 +12,178 @@ import {
   Tooltip,
   Legend,
 } from 'recharts';
-import { AlertTriangle, TrendingUp, PackageCheck, ShieldAlert } from 'lucide-react';
 import { fmtAUD, fmtInt, fmtPct, severityClass, conditionLabel } from '../utils/format';
+
+const DAY_TICKS = [1, 15, 30, 45, 60];
+
+function CurrencyTooltip({ active, payload, label, labelPrefix = '' }) {
+  if (!active || !payload || payload.length === 0) return null;
+  return (
+    <div className="chart-tooltip">
+      <div className="chart-tooltip-label">
+        {labelPrefix ? `${labelPrefix}${label}` : label}
+      </div>
+      {payload.map((entry) => (
+        <div className="chart-tooltip-row" key={entry.dataKey}>
+          <span style={{ color: '#5C5A52' }}>{entry.name}</span>
+          <span className="mono" style={{ fontWeight: 600, color: entry.color || '#1C1B18' }}>
+            {entry.unit === 'int' ? fmtInt(entry.value) : fmtAUD(entry.value)}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SegmentTooltip({ active, payload, label }) {
+  if (!active || !payload || payload.length === 0) return null;
+  return (
+    <div className="chart-tooltip">
+      <div className="chart-tooltip-label">{label}</div>
+      {payload.map((entry) => (
+        <div className="chart-tooltip-row" key={entry.dataKey}>
+          <span style={{ color: '#5C5A52' }}>{entry.name}</span>
+          <span className="mono" style={{ fontWeight: 600 }}>
+            {entry.dataKey === 'avgTransactionValue'
+              ? fmtAUD(entry.value)
+              : `${Number(entry.value).toFixed(1)}`}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }) {
   const { part1, part2, part3 } = report;
-  const { kpis, weekdayVsWeekend, dailySeries, categoryPerformance, top10Products, bottom10Products } = part1;
+  const {
+    kpis,
+    weekdayVsWeekend,
+    dailySeries,
+    categoryPerformance,
+    top10Products,
+    bottom10Products,
+  } = part1;
 
   return (
     <div>
-      {/* ======================== PART 1: BUSINESS PERFORMANCE ======================== */}
+      {/* ==================== PART 1: BUSINESS PERFORMANCE ==================== */}
       <div className="section-header">
         <div>
-          <div className="section-eyebrow">Part 1 — Business Performance</div>
-          <h2 className="section-title">60-Day Executive Commercial Summary</h2>
-          <p className="section-desc">
-            Store-wide revenue, margin, basket behavior, and category performance across Days 1–60. Click any SKU or Day to inspect its underlying ledger.
-          </p>
+          <div className="section-eyebrow">Part 1 · Business Performance</div>
+          <h2 className="section-title">60-Day Commercial Performance</h2>
+        </div>
+        <span className="panel-meta">Select any SKU or day to trace underlying ledger entries</span>
+      </div>
+
+      {/* Primary Financial Focal Strip */}
+      <div className="hero-kpi-strip">
+        <div className="hero-kpi">
+          <div className="hero-kpi-label">Sales Revenue</div>
+          <div className="hero-kpi-value positive">{fmtAUD(kpis.salesRevenue)}</div>
+          <div className="hero-kpi-sub">Avg {fmtAUD(kpis.salesRevenue / 60)} per day</div>
+        </div>
+        <div className="hero-kpi">
+          <div className="hero-kpi-label">Gross Profit</div>
+          <div className="hero-kpi-value">{fmtAUD(kpis.grossProfit)}</div>
+          <div className="hero-kpi-sub">
+            {fmtPct(kpis.grossMarginPct)} margin · COGS {fmtAUD(kpis.cogs)}
+          </div>
+        </div>
+        <div className="hero-kpi">
+          <div className="hero-kpi-label">Closing Operating Cash</div>
+          <div className="hero-kpi-value positive">{fmtAUD(kpis.closingCash)}</div>
+          <div className="hero-kpi-sub">Opening cash {fmtAUD(kpis.openingCash)}</div>
+        </div>
+        <div className="hero-kpi">
+          <div className="hero-kpi-label">Expired Write-Off Loss</div>
+          <div className="hero-kpi-value danger">{fmtAUD(kpis.expiryWriteoffValue)}</div>
+          <div className="hero-kpi-sub">{fmtInt(kpis.expiryWriteoffUnits)} expired units written off</div>
         </div>
       </div>
 
-      {/* Executive KPI Strip */}
-      <div className="kpi-grid">
-        <div className="kpi-card">
-          <div className="kpi-label">60-Day Sales Revenue</div>
-          <div className="kpi-value positive">{fmtAUD(kpis.salesRevenue)}</div>
-          <div className="kpi-sub">Avg {fmtAUD(kpis.salesRevenue / 60)} / day</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Gross Profit &amp; Margin</div>
-          <div className="kpi-value">{fmtAUD(kpis.grossProfit)}</div>
-          <div className="kpi-sub">
-            COGS {fmtAUD(kpis.cogs)} ({fmtPct(kpis.grossMarginPct)} GM)
-          </div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Expiry Write-Off Loss</div>
-          <div className="kpi-value danger">{fmtAUD(kpis.expiryWriteoffValue)}</div>
-          <div className="kpi-sub">{fmtInt(kpis.expiryWriteoffUnits)} expired units written off</div>
-        </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Closing Operating Cash</div>
-          <div className="kpi-value positive">{fmtAUD(kpis.closingCash)}</div>
-          <div className="kpi-sub">Opening cash {fmtAUD(kpis.openingCash)}</div>
-        </div>
+      {/* Secondary Operational Strip */}
+      <div className="kpi-grid-3" style={{ marginTop: 14 }}>
         <div className="kpi-card">
           <div className="kpi-label">Closing Inventory Value</div>
           <div className="kpi-value">{fmtAUD(kpis.closingInventoryValue)}</div>
-          <div className="kpi-sub">Opening cost {fmtAUD(kpis.openingInventoryCost)}</div>
+          <div className="kpi-sub">Opening stock cost {fmtAUD(kpis.openingInventoryCost)}</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Customers &amp; Transactions</div>
+          <div className="kpi-label">Customers &amp; Paid Transactions</div>
           <div className="kpi-value">{fmtInt(kpis.totalCustomers)}</div>
           <div className="kpi-sub">
-            {fmtInt(kpis.totalTransactions)} paid baskets ({kpis.avgCustomersPerDay}/day)
+            {fmtInt(kpis.totalTransactions)} transactions · {kpis.avgCustomersPerDay} customers/day
           </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Units Sold &amp; Basket Size</div>
+          <div className="kpi-label">Units Sold &amp; Basket Metrics</div>
           <div className="kpi-value">{fmtInt(kpis.unitsSold)}</div>
           <div className="kpi-sub">
-            Avg {kpis.avgBasketSize} units | {fmtAUD(kpis.avgTransactionValue)} / tx
+            {kpis.avgBasketSize} units/basket · {fmtAUD(kpis.avgTransactionValue)} avg transaction
           </div>
         </div>
       </div>
 
       {/* Charts Row 1 */}
-      <div className="grid-2" style={{ marginTop: 16 }}>
-        <div className="card">
-          <div className="card-title">
-            <span>Daily Sales Revenue vs. Closing Operating Cash (Days 1–60)</span>
-            <span className="pill pill-info">Click point to inspect day</span>
+      <div className="grid-2" style={{ marginTop: 20 }}>
+        <div className="panel">
+          <div className="panel-header">
+            <h3 className="panel-title">Daily Revenue vs. Operating Cash (Days 1–60)</h3>
+            <span className="panel-meta">Click day to inspect →</span>
           </div>
-          <div style={{ width: '100%', height: 280 }}>
+          <div style={{ width: '100%', height: 270 }}>
             <ResponsiveContainer>
               <ComposedChart
                 data={dailySeries}
+                margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 onClick={(state) => {
-                  if (state && state.activeLabel) {
-                    onJumpToDay(Number(state.activeLabel));
-                  }
+                  if (state && state.activeLabel) onJumpToDay(Number(state.activeLabel));
                 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E8E5DD" />
-                <XAxis dataKey="day" tick={{ fontSize: 11, fontFamily: 'JetBrains Mono' }} />
+                <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#EAE7DF" />
+                <XAxis
+                  dataKey="day"
+                  ticks={DAY_TICKS}
+                  tickFormatter={(d) => `Day ${d}`}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: '#7C7970', fontFamily: 'JetBrains Mono' }}
+                />
                 <YAxis
                   yAxisId="left"
-                  tick={{ fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                  tickFormatter={(v) => `$${v}`}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: '#7C7970', fontFamily: 'JetBrains Mono' }}
+                  tickFormatter={(v) => `A$${(v / 1000).toFixed(1)}k`}
+                  width={56}
                 />
                 <YAxis
                   yAxisId="right"
                   orientation="right"
-                  tick={{ fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                  tickFormatter={(v) => `$${Math.round(v / 1000)}k`}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: '#7C7970', fontFamily: 'JetBrains Mono' }}
+                  tickFormatter={(v) => `A$${Math.round(v / 1000)}k`}
+                  width={52}
                 />
-                <Tooltip
-                  formatter={(value, name) => [fmtAUD(value), name]}
-                  labelFormatter={(d) => `Day ${d}`}
-                />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Tooltip content={<CurrencyTooltip labelPrefix="Day " />} />
+                <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
                 <Area
                   yAxisId="right"
                   type="monotone"
                   dataKey="closing_cash"
-                  name="Closing Operating Cash"
-                  fill="#E8ECE9"
-                  stroke="#14362D"
-                  strokeWidth={2}
+                  name="Closing Cash"
+                  fill="#EBF2EF"
+                  stroke="#6B9080"
+                  strokeWidth={1.75}
                 />
                 <Line
                   yAxisId="left"
                   type="monotone"
                   dataKey="daily_revenue"
-                  name="Daily Sales Revenue"
-                  stroke="#C85A17"
+                  name="Daily Revenue"
+                  stroke="#14362D"
                   strokeWidth={2}
                   dot={false}
                 />
@@ -135,79 +192,105 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
           </div>
         </div>
 
-        <div className="card">
-          <div className="card-title">
-            <span>Category Gross Profit vs. Expiry Write-Off Value</span>
+        <div className="panel">
+          <div className="panel-header">
+            <h3 className="panel-title">Category Gross Profit vs. Expired Write-Off</h3>
+            <span className="panel-meta">AUD across 8 categories</span>
           </div>
-          <div style={{ width: '100%', height: 280 }}>
+          <div style={{ width: '100%', height: 270 }}>
             <ResponsiveContainer>
-              <BarChart data={categoryPerformance} margin={{ bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E8E5DD" />
+              <BarChart data={categoryPerformance} margin={{ top: 8, right: 8, left: 0, bottom: 24 }}>
+                <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#EAE7DF" />
                 <XAxis
                   dataKey="category"
-                  tick={{ fontSize: 10 }}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 10.5, fill: '#5C5A52' }}
                   interval={0}
                   angle={-18}
                   textAnchor="end"
-                  height={54}
+                  height={56}
                 />
-                <YAxis tick={{ fontSize: 11, fontFamily: 'JetBrains Mono' }} tickFormatter={(v) => `$${v}`} />
-                <Tooltip formatter={(value, name) => [fmtAUD(value), name]} />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: '#7C7970', fontFamily: 'JetBrains Mono' }}
+                  tickFormatter={(v) => `A$${Math.round(v / 1000)}k`}
+                  width={52}
+                />
+                <Tooltip content={<CurrencyTooltip />} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="grossProfit" name="Gross Profit (A$)" fill="#14362D" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="writeoffValue" name="Expiry Write-Off (A$)" fill="#B91C1C" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="grossProfit" name="Gross Profit" fill="#14362D" radius={[3, 3, 0, 0]} maxBarSize={26} />
+                <Bar dataKey="writeoffValue" name="Expired Write-Off" fill="#C86D2D" radius={[3, 3, 0, 0]} maxBarSize={26} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
       </div>
 
-      {/* Charts Row 2: Weekday vs Weekend + Daily Stockouts/Write-offs */}
-      <div className="grid-2" style={{ marginTop: 16 }}>
-        <div className="card">
-          <div className="card-title">
-            <span>Weekday vs. Weekend Shopper &amp; Basket Comparison</span>
+      {/* Charts Row 2: Weekday vs Weekend + Daily Operational Friction */}
+      <div className="grid-2" style={{ marginTop: 18 }}>
+        <div className="panel">
+          <div className="panel-header">
+            <h3 className="panel-title">Weekday vs. Weekend Trading Profile</h3>
+            <span className="panel-meta">Mon–Fri vs. Sat–Sun</span>
           </div>
-          <div style={{ width: '100%', height: 200 }}>
+          <div style={{ width: '100%', height: 195 }}>
             <ResponsiveContainer>
-              <BarChart data={weekdayVsWeekend}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E8E5DD" />
-                <XAxis dataKey="segment" tick={{ fontSize: 12 }} />
-                <YAxis yAxisId="left" tick={{ fontSize: 11, fontFamily: 'JetBrains Mono' }} />
+              <BarChart data={weekdayVsWeekend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#EAE7DF" />
+                <XAxis
+                  dataKey="segment"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 11.5, fill: '#5C5A52' }}
+                />
+                <YAxis
+                  yAxisId="left"
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: '#7C7970', fontFamily: 'JetBrains Mono' }}
+                  width={42}
+                />
                 <YAxis
                   yAxisId="right"
                   orientation="right"
-                  tick={{ fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                  tickFormatter={(v) => `$${v}`}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: '#7C7970', fontFamily: 'JetBrains Mono' }}
+                  tickFormatter={(v) => `A$${v}`}
+                  width={48}
                 />
-                <Tooltip />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Tooltip content={<SegmentTooltip />} />
+                <Legend wrapperStyle={{ fontSize: 12, paddingTop: 4 }} />
                 <Bar
                   yAxisId="left"
                   dataKey="avgCustomersPerDay"
                   name="Avg Customers / Day"
-                  fill="#14362D"
-                  radius={[4, 4, 0, 0]}
+                  fill="#6B9080"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={38}
                 />
                 <Bar
                   yAxisId="right"
                   dataKey="avgTransactionValue"
-                  name="Avg Basket Value (A$)"
-                  fill="#C85A17"
-                  radius={[4, 4, 0, 0]}
+                  name="Avg Transaction (A$)"
+                  fill="#A39E93"
+                  radius={[3, 3, 0, 0]}
+                  maxBarSize={38}
                 />
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="table-wrap" style={{ marginTop: 10 }}>
+          <div className="table-wrap" style={{ marginTop: 14 }}>
             <table className="ledger-table">
               <thead>
                 <tr>
-                  <th>Trading Segment</th>
+                  <th>Segment</th>
                   <th className="num">Days</th>
                   <th className="num">Cust/Day</th>
-                  <th className="num">Avg Basket</th>
-                  <th className="num">Avg Tx Value</th>
+                  <th className="num">Basket</th>
+                  <th className="num">Avg Tx</th>
                   <th className="num">Avg Daily Rev</th>
                 </tr>
               </thead>
@@ -227,27 +310,39 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
           </div>
         </div>
 
-        <div className="card">
-          <div className="card-title">
-            <span>Daily Operational Friction: Stockout Encounters &amp; Expired Units</span>
+        <div className="panel">
+          <div className="panel-header">
+            <h3 className="panel-title">Daily Stockout Encounters &amp; Expired Units</h3>
+            <span className="panel-meta">Click bar to inspect day →</span>
           </div>
-          <div style={{ width: '100%', height: 270 }}>
+          <div style={{ width: '100%', height: 290 }}>
             <ResponsiveContainer>
               <BarChart
                 data={dailySeries}
+                margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 onClick={(state) => {
-                  if (state && state.activeLabel) {
-                    onJumpToDay(Number(state.activeLabel));
-                  }
+                  if (state && state.activeLabel) onJumpToDay(Number(state.activeLabel));
                 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E8E5DD" />
-                <XAxis dataKey="day" tick={{ fontSize: 11, fontFamily: 'JetBrains Mono' }} />
-                <YAxis tick={{ fontSize: 11, fontFamily: 'JetBrains Mono' }} />
-                <Tooltip labelFormatter={(d) => `Day ${d}`} />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="stockout_events" name="Customer Stockout Encounters" fill="#C85A17" />
-                <Bar dataKey="expired_units" name="Expired Units Written Off" fill="#B91C1C" />
+                <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#EAE7DF" />
+                <XAxis
+                  dataKey="day"
+                  ticks={DAY_TICKS}
+                  tickFormatter={(d) => `Day ${d}`}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: '#7C7970', fontFamily: 'JetBrains Mono' }}
+                />
+                <YAxis
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fontSize: 11, fill: '#7C7970', fontFamily: 'JetBrains Mono' }}
+                  width={36}
+                />
+                <Tooltip content={<CurrencyTooltip labelPrefix="Day " />} />
+                <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
+                <Bar dataKey="stockout_events" name="Stockout Encounters" unit="int" fill="#C86D2D" />
+                <Bar dataKey="expired_units" name="Expired Units" unit="int" fill="#991B1B" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -255,9 +350,10 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
       </div>
 
       {/* Category Performance Table */}
-      <div className="card" style={{ marginTop: 16 }}>
-        <div className="card-title">
-          <span>Category Commercial Performance Ledger (8 Categories)</span>
+      <div className="panel" style={{ marginTop: 18 }}>
+        <div className="panel-header">
+          <h3 className="panel-title">Category Performance Ledger</h3>
+          <span className="panel-meta">60-day totals across all 8 categories</span>
         </div>
         <div className="table-wrap">
           <table className="ledger-table">
@@ -266,10 +362,10 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
                 <th>Category</th>
                 <th className="num">SKUs</th>
                 <th className="num">Units Sold</th>
-                <th className="num">Sales Revenue</th>
+                <th className="num">Revenue</th>
                 <th className="num">COGS</th>
                 <th className="num">Gross Profit</th>
-                <th className="num">Margin %</th>
+                <th className="num">Margin</th>
                 <th className="num">Expired Units</th>
                 <th className="num">Write-Off Value</th>
               </tr>
@@ -285,7 +381,7 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
                   <td className="num">{fmtAUD(c.grossProfit)}</td>
                   <td className="num">{fmtPct(c.grossMarginPct)}</td>
                   <td className="num">{fmtInt(c.expiredUnits)}</td>
-                  <td className="num" style={{ color: c.writeoffValue > 0 ? '#B91C1C' : 'inherit' }}>
+                  <td className="num" style={{ color: c.writeoffValue > 0 ? '#991B1B' : 'inherit' }}>
                     {fmtAUD(c.writeoffValue)}
                   </td>
                 </tr>
@@ -296,10 +392,11 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
       </div>
 
       {/* Top 10 & Bottom 10 Products */}
-      <div className="grid-2" style={{ marginTop: 16 }}>
-        <div className="card">
-          <div className="card-title">
-            <span><TrendingUp size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />Top 10 Selling Products (by Revenue)</span>
+      <div className="grid-2" style={{ marginTop: 18 }}>
+        <div className="panel">
+          <div className="panel-header">
+            <h3 className="panel-title">Top 10 Selling Products</h3>
+            <span className="panel-meta">Ranked by 60-day revenue</span>
           </div>
           <div className="table-wrap">
             <table className="ledger-table">
@@ -317,11 +414,11 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
                   <tr key={p.product_id}>
                     <td>
                       <button className="link-btn" onClick={() => onJumpToSku(p.product_id)}>
-                        {p.name}
+                        {p.name} →
                       </button>
-                      <div className="mono" style={{ fontSize: '0.72rem', color: '#767D78' }}>{p.sku}</div>
+                      <div className="mono" style={{ fontSize: '0.72rem', color: '#7C7970' }}>{p.sku}</div>
                     </td>
-                    <td>{p.category}</td>
+                    <td style={{ color: '#5C5A52' }}>{p.category}</td>
                     <td className="num">{fmtInt(p.units_sold)}</td>
                     <td className="num">{fmtAUD(p.revenue)}</td>
                     <td className="num">{fmtAUD(p.grossProfit)}</td>
@@ -332,9 +429,10 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
           </div>
         </div>
 
-        <div className="card">
-          <div className="card-title">
-            <span><AlertTriangle size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6, color: '#C85A17' }} />Bottom 10 Slow-Selling Products (by Units)</span>
+        <div className="panel">
+          <div className="panel-header">
+            <h3 className="panel-title">Bottom 10 Slow-Selling Products</h3>
+            <span className="panel-meta">Ranked by units sold</span>
           </div>
           <div className="table-wrap">
             <table className="ledger-table">
@@ -342,8 +440,8 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
                 <tr>
                   <th>Product</th>
                   <th>Category</th>
-                  <th className="num">Units Sold</th>
-                  <th className="num">Closing Stock</th>
+                  <th className="num">Sold</th>
+                  <th className="num">Closing Qty</th>
                   <th className="num">Tied Capital</th>
                 </tr>
               </thead>
@@ -352,11 +450,11 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
                   <tr key={p.product_id}>
                     <td>
                       <button className="link-btn" onClick={() => onJumpToSku(p.product_id)}>
-                        {p.name}
+                        {p.name} →
                       </button>
-                      <div className="mono" style={{ fontSize: '0.72rem', color: '#767D78' }}>{p.sku}</div>
+                      <div className="mono" style={{ fontSize: '0.72rem', color: '#7C7970' }}>{p.sku}</div>
                     </td>
-                    <td>{p.category}</td>
+                    <td style={{ color: '#5C5A52' }}>{p.category}</td>
                     <td className="num">{fmtInt(p.units_sold)}</td>
                     <td className="num">{fmtInt(p.closing_qty)}</td>
                     <td className="num">{fmtAUD(p.closing_value)}</td>
@@ -368,18 +466,15 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
         </div>
       </div>
 
-      {/* ======================== PART 2: INVENTORY & AUTONOMOUS OPERATIONS ======================== */}
+      {/* ==================== PART 2: INVENTORY & AUTONOMOUS OPERATIONS ==================== */}
       <div className="section-header">
         <div>
-          <div className="section-eyebrow">Part 2 — Inventory &amp; Autonomous Operations</div>
-          <h2 className="section-title">Store Brain Telemetry, Write-Offs &amp; Replenishment Ledger</h2>
-          <p className="section-desc">
-            Every required operational event type is reported explicitly (rendering 0 if it did not occur in this run).
-          </p>
+          <div className="section-eyebrow">Part 2 · Inventory &amp; Autonomous Operations</div>
+          <h2 className="section-title">Store Brain Events, Write-Offs &amp; Replenishment</h2>
         </div>
+        <span className="panel-meta">Explicit zero reporting applied to all 7 event states</span>
       </div>
 
-      {/* Explicit Zero-Reporting Event Counts */}
       <div className="kpi-grid">
         {part2.eventCounts.map((ev) => (
           <div className="kpi-card" key={ev.conditionType}>
@@ -392,33 +487,33 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
                   ? 'danger'
                   : ev.conditionType === 'LOW_STOCK' || ev.conditionType === 'CASH_CONSTRAINED'
                   ? 'warning'
-                  : 'positive'
+                  : ''
               }`}
             >
               {fmtInt(ev.count)}
             </div>
             <div className="kpi-sub">
-              {ev.count === 0 ? 'Explicit 0 — did not occur' : 'Logged Store Brain events'}
+              {ev.count === 0 ? 'Explicit 0 in this run' : 'Recorded events'}
             </div>
           </div>
         ))}
       </div>
 
-      {/* Replenishment & Closing Position + Top Write-Off SKUs */}
-      <div className="grid-2" style={{ marginTop: 16 }}>
-        <div className="card">
-          <div className="card-title">
-            <span><PackageCheck size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />Replenishment &amp; Closing Inventory Position</span>
+      <div className="grid-2" style={{ marginTop: 18 }}>
+        <div className="panel">
+          <div className="panel-header">
+            <h3 className="panel-title">Replenishment &amp; Closing Inventory</h3>
+            <span className="panel-meta">Days 1–59 orders · Day 60 closing</span>
           </div>
           <div className="table-wrap">
             <table className="ledger-table">
               <tbody>
                 <tr>
-                  <td>Total Replenishment Orders Placed (Days 1–59)</td>
+                  <td>Replenishment Orders Placed (Days 1–59)</td>
                   <td className="num"><strong>{fmtInt(part2.replenishmentSummary.totalOrders)}</strong></td>
                 </tr>
                 <tr>
-                  <td>Total Replenishment Units Ordered &amp; Delivered</td>
+                  <td>Replenishment Units Delivered</td>
                   <td className="num"><strong>{fmtInt(part2.replenishmentSummary.totalUnitsOrdered)}</strong></td>
                 </tr>
                 <tr>
@@ -426,55 +521,60 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
                   <td className="num"><strong>{fmtAUD(part2.replenishmentSummary.totalSpend)}</strong></td>
                 </tr>
                 <tr>
-                  <td>Closing Inventory On-Hand (End of Day 60)</td>
-                  <td className="num"><strong>{fmtInt(part2.replenishmentSummary.closingInventoryUnits)} units</strong></td>
+                  <td>Closing Inventory On-Hand (Day 60)</td>
+                  <td className="num"><strong>{fmtInt(part2.replenishmentSummary.closingInventoryUnits)} u</strong></td>
                 </tr>
                 <tr>
-                  <td>Closing Inventory Valuation (at Unit Cost)</td>
+                  <td>Closing Inventory Valuation (Unit Cost)</td>
                   <td className="num"><strong>{fmtAUD(part2.replenishmentSummary.closingInventoryValue)}</strong></td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          <h4 style={{ margin: '18px 0 8px', fontSize: '0.86rem', color: '#14362D' }}>
-            Flagged Slow-Moving SKUs ({part2.slowMovingSkus.length})
-          </h4>
-          {part2.slowMovingSkus.length === 0 ? (
-            <p className="section-desc">0 slow-moving SKUs flagged in this run.</p>
-          ) : (
-            <div className="table-wrap">
-              <table className="ledger-table">
-                <thead>
-                  <tr>
-                    <th>SKU / Product</th>
-                    <th className="num">Sold</th>
-                    <th className="num">Closing</th>
-                    <th className="num">Tied Value</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {part2.slowMovingSkus.map((s) => (
-                    <tr key={s.product_id}>
-                      <td>
-                        <button className="link-btn" onClick={() => onJumpToSku(s.product_id)}>
-                          {s.name}
-                        </button>
-                      </td>
-                      <td className="num">{fmtInt(s.unitsSold)}</td>
-                      <td className="num">{fmtInt(s.closingQty)}</td>
-                      <td className="num">{fmtAUD(s.closingValue)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <div style={{ marginTop: 20, paddingTop: 14, borderTop: '1px solid #E4E1D8' }}>
+            <div className="panel-header" style={{ marginBottom: 10 }}>
+              <h4 className="panel-title" style={{ fontSize: '0.86rem' }}>
+                Flagged Slow-Moving SKUs ({part2.slowMovingSkus.length})
+              </h4>
             </div>
-          )}
+            {part2.slowMovingSkus.length === 0 ? (
+              <p className="section-desc">0 slow-moving SKUs flagged in this run.</p>
+            ) : (
+              <div className="table-wrap">
+                <table className="ledger-table">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th className="num">Sold</th>
+                      <th className="num">Closing</th>
+                      <th className="num">Tied Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {part2.slowMovingSkus.map((s) => (
+                      <tr key={s.product_id}>
+                        <td>
+                          <button className="link-btn" onClick={() => onJumpToSku(s.product_id)}>
+                            {s.name} →
+                          </button>
+                        </td>
+                        <td className="num">{fmtInt(s.unitsSold)}</td>
+                        <td className="num">{fmtInt(s.closingQty)}</td>
+                        <td className="num">{fmtAUD(s.closingValue)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="card">
-          <div className="card-title">
-            <span><ShieldAlert size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6, color: '#B91C1C' }} />Top Expiry Write-Off SKUs</span>
+        <div className="panel">
+          <div className="panel-header">
+            <h3 className="panel-title">Highest Expiry Write-Off SKUs</h3>
+            <span className="panel-meta">Pre-opening FEFO quarantines</span>
           </div>
           <div className="table-wrap">
             <table className="ledger-table">
@@ -482,14 +582,14 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
                 <tr>
                   <th>Product</th>
                   <th className="num">Shelf Life</th>
-                  <th className="num">Expired Units</th>
-                  <th className="num">Write-Off Value</th>
+                  <th className="num">Expired</th>
+                  <th className="num">Cost Loss</th>
                 </tr>
               </thead>
               <tbody>
                 {part2.topWriteoffSkus.length === 0 ? (
                   <tr>
-                    <td colSpan={4} style={{ textAlign: 'center', color: '#767D78' }}>
+                    <td colSpan={4} style={{ textAlign: 'center', color: '#7C7970' }}>
                       0 expiry write-offs recorded.
                     </td>
                   </tr>
@@ -498,13 +598,13 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
                     <tr key={p.product_id}>
                       <td>
                         <button className="link-btn" onClick={() => onJumpToSku(p.product_id)}>
-                          {p.name}
+                          {p.name} →
                         </button>
-                        <div className="mono" style={{ fontSize: '0.72rem', color: '#767D78' }}>{p.category}</div>
+                        <div style={{ fontSize: '0.73rem', color: '#7C7970' }}>{p.category}</div>
                       </td>
                       <td className="num">{p.shelf_life_days}d</td>
                       <td className="num">{fmtInt(p.expired_units)}</td>
-                      <td className="num" style={{ color: '#B91C1C', fontWeight: 600 }}>
+                      <td className="num" style={{ color: '#991B1B', fontWeight: 600 }}>
                         {fmtAUD(p.writeoff_value)}
                       </td>
                     </tr>
@@ -517,19 +617,20 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
       </div>
 
       {/* Condition -> Action -> Outcome Table */}
-      <div className="card" style={{ marginTop: 16 }}>
-        <div className="card-title">
-          <span>Autonomous Store Brain Decision Audit: Condition Detected &rarr; Action Taken &rarr; Recorded Outcome</span>
+      <div className="panel" style={{ marginTop: 18 }}>
+        <div className="panel-header">
+          <h3 className="panel-title">Store Brain Decision Log: Condition → Action → Outcome</h3>
+          <span className="panel-meta">Material operational cases</span>
         </div>
         <div className="table-wrap">
           <table className="ledger-table">
             <thead>
               <tr>
                 <th>Day</th>
-                <th>SKU / Product</th>
-                <th>Condition Detected</th>
+                <th>Product</th>
+                <th>Condition</th>
                 <th>Trigger Metric</th>
-                <th>Store Brain Action</th>
+                <th>Action Taken</th>
                 <th>Recorded Outcome</th>
               </tr>
             </thead>
@@ -538,7 +639,7 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
                 <tr key={ev.event_id}>
                   <td className="mono">
                     <button className="link-btn" onClick={() => onJumpToDay(ev.day)}>
-                      Day {ev.day}
+                      Day {ev.day} →
                     </button>
                   </td>
                   <td>
@@ -555,9 +656,9 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
                       {conditionLabel(ev.condition_type)}
                     </span>
                   </td>
-                  <td style={{ fontSize: '0.79rem' }}>{ev.trigger_metric}</td>
-                  <td style={{ fontSize: '0.79rem' }}>{ev.action_taken}</td>
-                  <td style={{ fontSize: '0.79rem', color: '#4D544F' }}>{ev.outcome_summary}</td>
+                  <td style={{ fontSize: '0.8rem' }}>{ev.trigger_metric}</td>
+                  <td style={{ fontSize: '0.8rem' }}>{ev.action_taken}</td>
+                  <td style={{ fontSize: '0.8rem', color: '#5C5A52' }}>{ev.outcome_summary}</td>
                 </tr>
               ))}
             </tbody>
@@ -565,59 +666,57 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
         </div>
       </div>
 
-      {/* ======================== PART 3: COMMERCIAL DIAGNOSIS ======================== */}
+      {/* ==================== PART 3: COMMERCIAL DIAGNOSIS ==================== */}
       <div className="section-header">
         <div>
-          <div className="section-eyebrow">Part 3 — Commercial Diagnosis &amp; Management Recommendations</div>
-          <h2 className="section-title">Three Material Operational Findings</h2>
-          <p className="section-desc">
-            Dynamically grounded in the active run&apos;s SQLite ledger. Each finding follows Observation &rarr; Evidence &rarr; Diagnosis &rarr; Business Implication &rarr; Recommendation with an explicit Model Limitation.
-          </p>
+          <div className="section-eyebrow">Part 3 · Commercial Diagnosis &amp; Management Recommendations</div>
+          <h2 className="section-title">Executive Findings &amp; Action Plan</h2>
         </div>
+        <span className="panel-meta">Grounded in live SQLite run figures</span>
       </div>
 
       {part3.findings.map((f) => (
-        <div key={f.id} className={`finding-card ${f.severity === 'HIGH' ? 'high' : ''}`}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+        <article key={f.id} className="briefing-card">
+          <div className="briefing-head">
             <div>
-              <span className="mono" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#767D78', marginRight: 8 }}>
-                {f.id}
-              </span>
-              <strong style={{ fontSize: '1.02rem', color: '#14362D' }}>{f.title}</strong>
-              <div style={{ fontSize: '0.79rem', color: '#4D544F' }}>{f.categoryFocus}</div>
+              <div>
+                <span className="briefing-id">{f.id}</span>
+                <h3 className="briefing-title" style={{ display: 'inline' }}>{f.title}</h3>
+              </div>
+              <div className="briefing-scope">{f.categoryFocus}</div>
             </div>
             <span className={`pill ${f.severity === 'HIGH' ? 'pill-warning' : 'pill-info'}`}>
-              {f.severity} PRIORITY
+              {f.severity === 'HIGH' ? 'High Priority' : 'Medium Priority'}
             </span>
           </div>
 
-          <div className="finding-blocks">
-            <div className="finding-block">
-              <div className="finding-block-label">1. Observation</div>
-              <p>{f.observation}</p>
+          <div className="briefing-steps">
+            <div className="briefing-step">
+              <div className="briefing-step-label">01 · Observation</div>
+              <p className="briefing-step-body">{f.observation}</p>
             </div>
-            <div className="finding-block">
-              <div className="finding-block-label">2. Evidence</div>
-              <p>{f.evidence}</p>
+            <div className="briefing-step">
+              <div className="briefing-step-label">02 · Evidence</div>
+              <p className="briefing-step-body">{f.evidence}</p>
             </div>
-            <div className="finding-block">
-              <div className="finding-block-label">3. Diagnosis</div>
-              <p>{f.diagnosis}</p>
+            <div className="briefing-step">
+              <div className="briefing-step-label">03 · Diagnosis</div>
+              <p className="briefing-step-body">{f.diagnosis}</p>
             </div>
-            <div className="finding-block">
-              <div className="finding-block-label">4. Business Implication</div>
-              <p>{f.businessImplication}</p>
+            <div className="briefing-step">
+              <div className="briefing-step-label">04 · Business Implication</div>
+              <p className="briefing-step-body">{f.businessImplication}</p>
             </div>
-            <div className="finding-block" style={{ background: '#EAF7EE', borderColor: '#BBF7D0' }}>
-              <div className="finding-block-label" style={{ color: '#15803D' }}>5. Recommendation</div>
-              <p>{f.recommendation}</p>
+            <div className="briefing-step">
+              <div className="briefing-step-label rec">05 · Recommendation</div>
+              <p className="briefing-step-body" style={{ fontWeight: 500 }}>{f.recommendation}</p>
             </div>
           </div>
 
-          <div className="limitation-callout">
+          <div className="limitation-note">
             <strong>Model Limitation:</strong> {f.modelLimitation}
           </div>
-        </div>
+        </article>
       ))}
     </div>
   );

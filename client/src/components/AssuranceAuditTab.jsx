@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, Lock, Search, Filter } from 'lucide-react';
+import { Lock, Search } from 'lucide-react';
 import { fmtAUD, fmtInt } from '../utils/format';
 
 export default function AssuranceAuditTab({ runId, assurance, products, initialProductId, onJumpToDay }) {
@@ -44,105 +44,78 @@ export default function AssuranceAuditTab({ runId, assurance, products, initialP
 
   const { checks, invariants, overallStatus } = assurance;
 
-  const checkCards = [
-    { key: 'historyCompleteness', title: '1. History Completeness', data: checks.historyCompleteness },
-    { key: 'inventoryReconciliation', title: '2. Inventory Reconciliation', data: checks.inventoryReconciliation },
-    { key: 'revenueReconciliation', title: '3. Revenue Reconciliation', data: checks.revenueReconciliation },
-    { key: 'operatingCashReconciliation', title: '4. Operating Cash Reconciliation', data: checks.operatingCashReconciliation },
+  const reconciliationRows = [
+    {
+      key: 'historyCompleteness',
+      title: '1. History Completeness',
+      detail: `${fmtInt(checks.historyCompleteness.transactionCount)} transactions · ${fmtInt(checks.historyCompleteness.movementCount)} movements · ${fmtInt(checks.historyCompleteness.storeBrainEventCount)} Store Brain events`,
+      data: checks.historyCompleteness,
+    },
+    {
+      key: 'inventoryReconciliation',
+      title: '2. Inventory Reconciliation',
+      detail: `Discrepancy ${checks.inventoryReconciliation.discrepancyUnits} units · Negative batches ${checks.inventoryReconciliation.negativeBatches} · Oversells ${checks.inventoryReconciliation.oversellBatches} · Expired sales ${checks.inventoryReconciliation.expiredSales}`,
+      data: checks.inventoryReconciliation,
+    },
+    {
+      key: 'revenueReconciliation',
+      title: '3. Revenue Reconciliation',
+      detail: `Cross-table discrepancy ${fmtAUD(checks.revenueReconciliation.discrepancy)} across daily, transaction & line-item ledgers`,
+      data: checks.revenueReconciliation,
+    },
+    {
+      key: 'operatingCashReconciliation',
+      title: '4. Operating Cash Reconciliation',
+      detail: `Discrepancy ${fmtAUD(checks.operatingCashReconciliation.discrepancy)} · Overdraft days ${checks.operatingCashReconciliation.negativeCashDays} · Opening stock ${fmtAUD(checks.operatingCashReconciliation.openingInventoryCost)} / ${fmtAUD(checks.operatingCashReconciliation.openingInventoryBudget)}`,
+      data: checks.operatingCashReconciliation,
+    },
   ];
 
   return (
     <div>
-      {/* Overall Banner */}
-      <div
-        className="card"
-        style={{
-          borderLeft: `5px solid ${overallStatus === 'PASS' ? '#15803D' : '#B91C1C'}`,
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 16,
-        }}
-      >
+      {/* Header Banner */}
+      <div className="section-header">
         <div>
-          <div className="section-eyebrow">Part 4 — Commercial Assurance &amp; Live SQLite Verification</div>
+          <div className="section-eyebrow">Part 4 · Commercial Assurance &amp; Audit</div>
           <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <ShieldCheck size={22} color={overallStatus === 'PASS' ? '#15803D' : '#B91C1C'} />
-            Overall Reconciliation Status:{' '}
+            Live SQLite Reconciliation
             <span className={`pill ${overallStatus === 'PASS' ? 'pill-pass' : 'pill-fail'}`}>
               {overallStatus}
             </span>
           </h2>
-          <p className="section-desc">
-            All four financial and operational equations are verified live against normalized SQLite tables for run{' '}
-            <span className="mono">{runId}</span>.
-          </p>
         </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span className="pill pill-info">
-            <Lock size={13} /> Append-Only History (HTTP 403 on Mutate/Delete)
-          </span>
-        </div>
+        <span className="pill pill-info">
+          <Lock size={12} /> Append-Only · HTTP 403 on Mutate/Delete
+        </span>
       </div>
 
-      {/* 4 Verification Cards */}
-      <div className="grid-2" style={{ marginTop: 16 }}>
-        {checkCards.map((c) => (
-          <div className="card" key={c.key}>
-            <div className="card-title">
-              <span>{c.title}</span>
-              <span className={`pill ${c.data.status === 'PASS' ? 'pill-pass' : 'pill-fail'}`}>
-                {c.data.status}
-              </span>
+      {/* Accounting-Style Verification Strips */}
+      <div className="recon-list">
+        {reconciliationRows.map((row) => (
+          <div className="recon-strip" key={row.key}>
+            <div>
+              <div className="recon-name">{row.title}</div>
+              <div className="recon-sub">{row.detail}</div>
             </div>
-            <div className="equation-box">{c.data.equation}</div>
-            <div style={{ marginTop: 10, fontSize: '0.8rem', color: '#4D544F' }}>
-              {c.key === 'historyCompleteness' && (
-                <span>
-                  Transactions: <strong className="mono">{fmtInt(c.data.transactionCount)}</strong> | Line Items:{' '}
-                  <strong className="mono">{fmtInt(c.data.transactionItemCount)}</strong> | Movements:{' '}
-                  <strong className="mono">{fmtInt(c.data.movementCount)}</strong> | Brain Events:{' '}
-                  <strong className="mono">{fmtInt(c.data.storeBrainEventCount)}</strong>
-                </span>
-              )}
-              {c.key === 'inventoryReconciliation' && (
-                <span>
-                  Discrepancy: <strong className="mono">{c.data.discrepancyUnits} units</strong> | Negative Batches:{' '}
-                  <strong className="mono">{c.data.negativeBatches}</strong> | Oversells:{' '}
-                  <strong className="mono">{c.data.oversellBatches}</strong> | Expired Sales:{' '}
-                  <strong className="mono">{c.data.expiredSales}</strong>
-                </span>
-              )}
-              {c.key === 'revenueReconciliation' && (
-                <span>
-                  Discrepancy across daily, transaction &amp; line-item tables:{' '}
-                  <strong className="mono">{fmtAUD(c.data.discrepancy)}</strong>
-                </span>
-              )}
-              {c.key === 'operatingCashReconciliation' && (
-                <span>
-                  Discrepancy: <strong className="mono">{fmtAUD(c.data.discrepancy)}</strong> | Overdraft Days:{' '}
-                  <strong className="mono">{c.data.negativeCashDays}</strong> | Opening Budget:{' '}
-                  <strong className="mono">{fmtAUD(c.data.openingInventoryCost)} / {fmtAUD(c.data.openingInventoryBudget)}</strong>
-                </span>
-              )}
-            </div>
+            <div className="equation-box">{row.data.equation}</div>
+            <span className={`pill ${row.data.status === 'PASS' ? 'pill-pass' : 'pill-fail'}`}>
+              {row.data.status}
+            </span>
           </div>
         ))}
       </div>
 
-      {/* Invariants Table */}
-      <div className="card" style={{ marginTop: 16 }}>
-        <div className="card-title">
-          <span>System Integrity &amp; Non-Negotiable Boundary Gates</span>
+      {/* System Integrity Gates */}
+      <div className="panel" style={{ marginTop: 18 }}>
+        <div className="panel-header">
+          <h3 className="panel-title">Non-Negotiable Operational Invariants</h3>
+          <span className="panel-meta mono">{runId}</span>
         </div>
         <div className="table-wrap">
           <table className="ledger-table">
             <thead>
               <tr>
-                <th>Audit Gate / Invariant</th>
+                <th>Control Gate</th>
                 <th className="num">Verified Value</th>
                 <th className="num">Status</th>
               </tr>
@@ -165,9 +138,9 @@ export default function AssuranceAuditTab({ runId, assurance, products, initialP
       </div>
 
       {/* Interactive Drill-Down Audit Ledger */}
-      <div className="card" style={{ marginTop: 16 }}>
-        <div className="card-title">
-          <span><Filter size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />Interactive Drill-Down Audit Ledger (Batches &amp; Movements)</span>
+      <div className="panel" style={{ marginTop: 18 }}>
+        <div className="panel-header">
+          <h3 className="panel-title">Drill-Down Audit Ledger (Batches &amp; Movements)</h3>
           <button
             className="btn-secondary"
             onClick={() => {
@@ -181,7 +154,7 @@ export default function AssuranceAuditTab({ runId, assurance, products, initialP
           </button>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
           <select
             className="input-control"
             value={productId}
@@ -220,33 +193,32 @@ export default function AssuranceAuditTab({ runId, assurance, products, initialP
           </select>
 
           <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-            <Search size={14} style={{ position: 'absolute', left: 10, color: '#767D78' }} />
+            <Search size={14} style={{ position: 'absolute', left: 10, color: '#7C7970' }} />
             <input
               className="input-control mono"
-              placeholder="Ref ID (e.g. TX-105 or PO-12)"
+              placeholder="Ref ID (TX-105, PO-12)"
               value={referenceId}
               onChange={(e) => setReferenceId(e.target.value)}
-              style={{ paddingLeft: 30, minWidth: 210 }}
+              style={{ paddingLeft: 30, minWidth: 200 }}
             />
           </div>
         </div>
 
-        {/* Batch Lifecycle Panel when a specific SKU is selected */}
         {productId && ledger.batches.length > 0 && (
-          <div style={{ marginBottom: 18 }}>
-            <h4 style={{ margin: '0 0 8px', fontSize: '0.84rem', color: '#14362D' }}>
-              FEFO Batch Lifecycle for Selected SKU ({ledger.batches.length} batches)
-            </h4>
+          <div style={{ marginBottom: 20 }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#5C5A52', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              FEFO Batch Lifecycle ({ledger.batches.length} batches)
+            </div>
             <div className="table-wrap">
               <table className="ledger-table">
                 <thead>
                   <tr>
-                    <th>Batch ID</th>
+                    <th>Batch</th>
                     <th>Source</th>
-                    <th className="num">Received Day</th>
-                    <th className="num">Expiry Day</th>
+                    <th className="num">Received</th>
+                    <th className="num">Expiry</th>
                     <th className="num">Initial Qty</th>
-                    <th className="num">Remaining Qty</th>
+                    <th className="num">Remaining</th>
                     <th className="num">Unit Cost</th>
                   </tr>
                 </thead>
@@ -255,12 +227,10 @@ export default function AssuranceAuditTab({ runId, assurance, products, initialP
                     <tr key={b.batch_id}>
                       <td className="mono">#{b.batch_id}</td>
                       <td>
-                        <span className={`pill ${b.source_type === 'OPENING' ? 'pill-info' : 'pill-neutral'}`}>
-                          {b.source_type}
-                        </span>
+                        <span className="pill pill-info">{b.source_type}</span>
                       </td>
                       <td className="num">Day {b.received_day}</td>
-                      <td className="num">{b.expiry_day ? `Day ${b.expiry_day}` : 'Non-perishable'}</td>
+                      <td className="num">{b.expiry_day ? `Day ${b.expiry_day}` : 'Non-perish'}</td>
                       <td className="num">{fmtInt(b.initial_qty)}</td>
                       <td className="num"><strong>{fmtInt(b.remaining_qty)}</strong></td>
                       <td className="num">{fmtAUD(b.unit_cost)}</td>
@@ -272,17 +242,17 @@ export default function AssuranceAuditTab({ runId, assurance, products, initialP
           </div>
         )}
 
-        <h4 style={{ margin: '0 0 8px', fontSize: '0.84rem', color: '#14362D' }}>
-          Inventory Movement Ledger ({loadingLedger ? 'Loading...' : `${ledger.movements.length} rows shown`})
-        </h4>
-        <div className="table-wrap">
+        <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#5C5A52', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          Inventory Movements ({loadingLedger ? 'Loading...' : `${ledger.movements.length} rows shown`})
+        </div>
+        <div className="table-scroll">
           <table className="ledger-table">
             <thead>
               <tr>
                 <th>Move ID</th>
                 <th>Day</th>
-                <th>SKU / Product</th>
-                <th>Movement Type</th>
+                <th>Product</th>
+                <th>Movement</th>
                 <th className="num">Batch</th>
                 <th className="num">Qty Delta</th>
                 <th className="num">Value Impact</th>
@@ -295,14 +265,14 @@ export default function AssuranceAuditTab({ runId, assurance, products, initialP
                   <td className="mono">#{m.movement_id}</td>
                   <td className="mono">
                     <button className="link-btn" onClick={() => onJumpToDay(m.day)}>
-                      Day {m.day}
+                      Day {m.day} →
                     </button>
                   </td>
                   <td>
                     <button className="link-btn" onClick={() => setProductId(m.product_id)}>
                       {m.product_name}
                     </button>
-                    <div className="mono" style={{ fontSize: '0.72rem', color: '#767D78' }}>{m.sku}</div>
+                    <div className="mono" style={{ fontSize: '0.72rem', color: '#7C7970' }}>{m.sku}</div>
                   </td>
                   <td>
                     <span
@@ -311,16 +281,14 @@ export default function AssuranceAuditTab({ runId, assurance, products, initialP
                           ? 'pill-critical'
                           : m.movement_type === 'REPLENISHMENT_IN'
                           ? 'pill-pass'
-                          : m.movement_type === 'OPENING'
-                          ? 'pill-info'
-                          : 'pill-neutral'
+                          : 'pill-info'
                       }`}
                     >
                       {m.movement_type}
                     </span>
                   </td>
                   <td className="num">#{m.batch_id}</td>
-                  <td className="num" style={{ color: m.qty_delta < 0 ? '#B91C1C' : '#15803D', fontWeight: 600 }}>
+                  <td className="num" style={{ color: m.qty_delta < 0 ? '#991B1B' : '#166534', fontWeight: 600 }}>
                     {m.qty_delta > 0 ? `+${m.qty_delta}` : m.qty_delta}
                   </td>
                   <td className="num">{fmtAUD(m.value_impact)}</td>

@@ -1,16 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import {
-  Store,
-  Lock,
-  Copy,
-  Check,
-  Plus,
-  BarChart3,
-  CalendarDays,
-  ShieldCheck,
-  BookOpen,
-  FileText,
-} from 'lucide-react';
+import { Lock, Copy, Check, Plus } from 'lucide-react';
 import CommercialReportTab from './components/CommercialReportTab';
 import DailyInspectorTab from './components/DailyInspectorTab';
 import AssuranceAuditTab from './components/AssuranceAuditTab';
@@ -19,11 +8,11 @@ import AiNotesTab from './components/AiNotesTab';
 import NewRunModal from './components/NewRunModal';
 
 const TABS = [
-  { id: 'report', label: '60-Day Commercial Report', icon: BarChart3 },
-  { id: 'daily', label: 'Daily Report Inspector (Days 1–60)', icon: CalendarDays },
-  { id: 'assurance', label: 'Commercial Assurance & Audit', icon: ShieldCheck },
-  { id: 'model', label: 'Model Declaration & Catalogue', icon: BookOpen },
-  { id: 'notes', label: 'AI Collaboration & System Notes', icon: FileText },
+  { id: 'report', label: '60-Day Commercial Report' },
+  { id: 'daily', label: 'Daily Report Inspector (Days 1–60)' },
+  { id: 'assurance', label: 'Commercial Assurance & Audit' },
+  { id: 'model', label: 'Model Declaration & Catalogue' },
+  { id: 'notes', label: 'AI Collaboration & System Notes' },
 ];
 
 export default function App() {
@@ -95,7 +84,7 @@ export default function App() {
       setActiveRunId(data.run.run_id);
       setActiveTab('report');
       setShowNewRunModal(false);
-      showToast(`New 60-day run ${data.run.run_id} completed in ${data.durationMs}ms`);
+      showToast(`Run ${data.run.run_id} completed in ${data.durationMs}ms`);
     } catch (err) {
       showToast(`Error: ${err.message}`);
     } finally {
@@ -107,7 +96,7 @@ export default function App() {
     if (!activeRunId) return;
     navigator.clipboard?.writeText(activeRunId).catch(() => {});
     setCopied(true);
-    showToast(`Copied Run ID: ${activeRunId}`);
+    showToast(`Copied ${activeRunId}`);
     setTimeout(() => setCopied(false), 1800);
   }
 
@@ -131,15 +120,10 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand-block">
-            <div className="brand-mark">
-              <Store size={20} />
-            </div>
-            <div>
-              <h1 className="brand-title">Swanston Autonomous Market — Melbourne CBD</h1>
-              <p className="brand-subtitle">
-                CSE3CWA Autonomous Supermarket Simulation, Intelligent Operations &amp; Commercial Assurance
-              </p>
-            </div>
+            <h1 className="brand-title">Swanston Autonomous Market — Melbourne CBD</h1>
+            <p className="brand-subtitle">
+              Swanston St &amp; Melbourne Town Hall · Autonomous Operations &amp; Commercial Ledger
+            </p>
           </div>
 
           <div className="topbar-controls">
@@ -151,23 +135,23 @@ export default function App() {
             >
               {runs.map((r) => (
                 <option key={r.run_id} value={r.run_id}>
-                  {r.run_id} {r.is_submitted ? '★ SUBMITTED' : ''}
+                  {r.run_id} {r.is_submitted ? '(Submitted)' : ''}
                 </option>
               ))}
             </select>
 
             {activeRunMeta?.is_submitted ? (
               <span className="badge-submitted">
-                <Lock size={12} /> SUBMITTED RUN (LOCKED)
+                <Lock size={11} /> Submitted Run (Locked)
               </span>
             ) : (
               <span className="badge-immutable">
-                <Lock size={12} /> ARCHIVED (IMMUTABLE)
+                <Lock size={11} /> Read-Only Archive
               </span>
             )}
 
-            <button className="copy-pill" onClick={handleCopyRunId} title="Copy active Run ID">
-              {copied ? <Check size={13} /> : <Copy size={13} />}
+            <button className="copy-pill" onClick={handleCopyRunId} title="Copy Run ID">
+              {copied ? <Check size={12} /> : <Copy size={12} />}
               <span>{activeRunId || '—'}</span>
             </button>
 
@@ -176,36 +160,32 @@ export default function App() {
               onClick={() => setShowNewRunModal(true)}
               disabled={simulating || !catalogue}
             >
-              <Plus size={15} />
-              {simulating ? 'Simulating 60 Days...' : '+ New 60-Day Simulation'}
+              <Plus size={14} />
+              <span>{simulating ? 'Simulating...' : 'New Simulation'}</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Five Top-Level Tabs */}
+      {/* Top-Level Navigation */}
       <nav className="tabbar">
         <div className="tabbar-inner">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
-                onClick={() => setActiveTab(tab.id)}
-              >
-                <Icon size={16} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </nav>
 
       {/* Main Content */}
       <main className="main-container">
         {loading || !report || !catalogue ? (
-          <div className="loading-state">Loading 60-day commercial ledger from SQLite...</div>
+          <div className="loading-state">Loading 60-day ledger from SQLite...</div>
         ) : (
           <>
             {activeTab === 'report' && (

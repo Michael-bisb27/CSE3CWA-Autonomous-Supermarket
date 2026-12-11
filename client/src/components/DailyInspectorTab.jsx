@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Truck, Trash2, ShoppingBag, Cpu, Eye } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { fmtAUD, fmtInt, severityClass, conditionLabel } from '../utils/format';
 
 export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onSelectDay, onJumpToSku }) {
@@ -7,14 +7,14 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
   const [loading, setLoading] = useState(true);
   const [expandedTx, setExpandedTx] = useState(null);
   const [txDetail, setTxDetail] = useState(null);
-  const [txLimit, setTxLimit] = useState(25);
+  const [txLimit, setTxLimit] = useState(30);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setExpandedTx(null);
     setTxDetail(null);
-    setTxLimit(25);
+    setTxLimit(30);
 
     fetch(`/api/runs/${encodeURIComponent(runId)}/days/${selectedDay}`)
       .then((r) => r.json())
@@ -47,14 +47,16 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
 
   return (
     <div>
-      {/* Day Navigation Card */}
-      <div className="card">
+      {/* Day Navigation Panel */}
+      <div className="panel">
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <div>
             <div className="section-eyebrow">Daily Report Inspector</div>
             <h2 className="section-title">
-              Day {selectedDay} of 60{' '}
-              {dayData?.summary ? `(${dayData.summary.day_of_week} — ${dayData.summary.is_weekend ? 'Weekend' : 'Weekday'})` : ''}
+              Day {selectedDay} of 60
+              {dayData?.summary
+                ? ` · ${dayData.summary.day_of_week} (${dayData.summary.is_weekend ? 'Weekend' : 'Weekday'})`
+                : ''}
             </h2>
           </div>
 
@@ -64,7 +66,7 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
               disabled={selectedDay <= 1}
               onClick={() => onSelectDay(selectedDay - 1)}
             >
-              <ChevronLeft size={16} /> Prev
+              <ChevronLeft size={15} /> Prev
             </button>
             <select
               className="input-control mono"
@@ -73,7 +75,7 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
             >
               {dailySeries.map((d) => (
                 <option key={d.day} value={d.day}>
-                  Day {String(d.day).padStart(2, '0')} ({d.day_of_week}) — Rev {fmtAUD(d.daily_revenue)}
+                  Day {String(d.day).padStart(2, '0')} ({d.day_of_week}) — {fmtAUD(d.daily_revenue)}
                 </option>
               ))}
             </select>
@@ -82,7 +84,7 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
               disabled={selectedDay >= 60}
               onClick={() => onSelectDay(selectedDay + 1)}
             >
-              Next <ChevronRight size={16} />
+              Next <ChevronRight size={15} />
             </button>
           </div>
         </div>
@@ -94,40 +96,40 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
               key={d.day}
               className={`day-cell ${d.is_weekend ? 'weekend' : ''} ${d.day === selectedDay ? 'selected' : ''}`}
               onClick={() => onSelectDay(d.day)}
-              title={`Day ${d.day} (${d.day_of_week}) | Rev ${fmtAUD(d.daily_revenue)} | Expired ${d.expired_units} | Stockouts ${d.stockout_events}`}
+              title={`Day ${d.day} (${d.day_of_week}) · Rev ${fmtAUD(d.daily_revenue)} · Expired ${d.expired_units} · Stockouts ${d.stockout_events}`}
             >
               <div>{d.day}</div>
               <div>
-                {d.expired_units > 0 && <span className="day-dot" style={{ background: '#B91C1C' }} />}
-                {d.stockout_events > 0 && <span className="day-dot" style={{ background: '#C85A17' }} />}
+                {d.expired_units > 0 && <span className="day-dot" style={{ background: '#991B1B' }} />}
+                {d.stockout_events > 0 && <span className="day-dot" style={{ background: '#C86D2D' }} />}
               </div>
             </button>
           ))}
         </div>
-        <div style={{ marginTop: 8, fontSize: '0.74rem', color: '#767D78', display: 'flex', gap: 16 }}>
-          <span><span className="day-dot" style={{ background: '#B91C1C' }} /> Expiry write-off occurred</span>
-          <span><span className="day-dot" style={{ background: '#C85A17' }} /> Stockout encounter occurred</span>
-          <span>Shaded cells = Weekend (Sat–Sun)</span>
+        <div style={{ marginTop: 10, fontSize: '0.74rem', color: '#7C7970', display: 'flex', gap: 18, flexWrap: 'wrap' }}>
+          <span><span className="day-dot" style={{ background: '#991B1B' }} /> Expired Write-Off</span>
+          <span><span className="day-dot" style={{ background: '#C86D2D' }} /> Stockout Encounter</span>
+          <span>Tinted cells = Weekend (Sat–Sun)</span>
         </div>
       </div>
 
       {loading || !dayData ? (
-        <div className="loading-state">Loading Day {selectedDay} operational ledger...</div>
+        <div className="loading-state">Loading Day {selectedDay} ledger...</div>
       ) : (
         <>
           {/* Day KPI Strip */}
-          <div className="kpi-grid" style={{ marginTop: 16 }}>
+          <div className="kpi-grid" style={{ marginTop: 18 }}>
             <div className="kpi-card">
               <div className="kpi-label">Opening Cash</div>
               <div className="kpi-value">{fmtAUD(dayData.summary.opening_cash)}</div>
             </div>
             <div className="kpi-card">
-              <div className="kpi-label">Day Sales Revenue</div>
+              <div className="kpi-label">Day Revenue</div>
               <div className="kpi-value positive">{fmtAUD(dayData.summary.daily_revenue)}</div>
-              <div className="kpi-sub">GP {fmtAUD(dayData.summary.daily_gross_profit)}</div>
+              <div className="kpi-sub">Gross profit {fmtAUD(dayData.summary.daily_gross_profit)}</div>
             </div>
             <div className="kpi-card">
-              <div className="kpi-label">EOD Replenishment Spend</div>
+              <div className="kpi-label">Replenishment Spend</div>
               <div className="kpi-value warning">{fmtAUD(dayData.summary.replenishment_spend)}</div>
               <div className="kpi-sub">{fmtInt(dayData.summary.replenishment_units)} units ordered</div>
             </div>
@@ -136,12 +138,14 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
               <div className="kpi-value">{fmtAUD(dayData.summary.closing_cash)}</div>
             </div>
             <div className="kpi-card">
-              <div className="kpi-label">Customers / Units Sold</div>
+              <div className="kpi-label">Customers &amp; Units</div>
               <div className="kpi-value">{fmtInt(dayData.summary.customer_count)}</div>
-              <div className="kpi-sub">{fmtInt(dayData.summary.units_sold)} units in {fmtInt(dayData.summary.transaction_count)} txs</div>
+              <div className="kpi-sub">
+                {fmtInt(dayData.summary.units_sold)} units · {fmtInt(dayData.summary.transaction_count)} txs
+              </div>
             </div>
             <div className="kpi-card">
-              <div className="kpi-label">Morning Expiry Write-Off</div>
+              <div className="kpi-label">Expired Write-Off</div>
               <div className={`kpi-value ${dayData.summary.expired_units > 0 ? 'danger' : ''}`}>
                 {fmtInt(dayData.summary.expired_units)} u
               </div>
@@ -150,23 +154,24 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
           </div>
 
           {/* PHASE A: MORNING PRE-OPENING */}
-          <div className="grid-2" style={{ marginTop: 16 }}>
-            <div className="card">
-              <div className="card-title">
-                <span><Truck size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />Phase A1: Morning Deliveries Received ({dayData.morning.deliveries.length})</span>
+          <div className="grid-2" style={{ marginTop: 18 }}>
+            <div className="panel">
+              <div className="panel-header">
+                <h3 className="panel-title">Morning Deliveries Received</h3>
+                <span className="panel-meta mono">{dayData.morning.deliveries.length} POs</span>
               </div>
               {dayData.morning.deliveries.length === 0 ? (
-                <p className="section-desc">0 replenishment deliveries scheduled for Day {selectedDay}.</p>
+                <p className="section-desc">0 deliveries scheduled for Day {selectedDay}.</p>
               ) : (
                 <div className="table-wrap">
                   <table className="ledger-table">
                     <thead>
                       <tr>
-                        <th>PO #</th>
+                        <th>PO</th>
                         <th>Product</th>
                         <th className="num">Qty</th>
                         <th className="num">Batch</th>
-                        <th className="num">Expiry Day</th>
+                        <th className="num">Expiry</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -175,12 +180,12 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
                           <td className="mono">PO-{d.order_id}</td>
                           <td>
                             <button className="link-btn" onClick={() => onJumpToSku(d.product_id)}>
-                              {d.product_name}
+                              {d.product_name} →
                             </button>
                           </td>
                           <td className="num">{fmtInt(d.ordered_qty)}</td>
                           <td className="num">#{d.batch_id}</td>
-                          <td className="num">{d.expiry_day ? `Day ${d.expiry_day}` : 'Non-perishable'}</td>
+                          <td className="num">{d.expiry_day ? `Day ${d.expiry_day}` : 'Non-perish'}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -189,12 +194,13 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
               )}
             </div>
 
-            <div className="card">
-              <div className="card-title">
-                <span><Trash2 size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6, color: '#B91C1C' }} />Phase A2: Pre-Opening Expiry Write-Offs ({dayData.morning.writeoffs.length})</span>
+            <div className="panel">
+              <div className="panel-header">
+                <h3 className="panel-title">Pre-Opening Expired Write-Offs</h3>
+                <span className="panel-meta mono">{dayData.morning.writeoffs.length} batches</span>
               </div>
               {dayData.morning.writeoffs.length === 0 ? (
-                <p className="section-desc">0 batches expired on Day {selectedDay}. Zero expired stock exposed to shoppers.</p>
+                <p className="section-desc">0 batches expired on Day {selectedDay}.</p>
               ) : (
                 <div className="table-wrap">
                   <table className="ledger-table">
@@ -202,7 +208,7 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
                       <tr>
                         <th>Product</th>
                         <th className="num">Batch</th>
-                        <th className="num">Expired Qty</th>
+                        <th className="num">Expired</th>
                         <th className="num">Cost Loss</th>
                       </tr>
                     </thead>
@@ -211,12 +217,12 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
                         <tr key={w.movement_id}>
                           <td>
                             <button className="link-btn" onClick={() => onJumpToSku(w.product_id)}>
-                              {w.product_name}
+                              {w.product_name} →
                             </button>
                           </td>
                           <td className="num">#{w.batch_id}</td>
                           <td className="num">{fmtInt(-w.qty_delta)}</td>
-                          <td className="num" style={{ color: '#B91C1C', fontWeight: 600 }}>
+                          <td className="num" style={{ color: '#991B1B', fontWeight: 600 }}>
                             {fmtAUD(-w.value_impact)}
                           </td>
                         </tr>
@@ -229,11 +235,15 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
           </div>
 
           {/* PHASE B: DAYTIME TRADING */}
-          <div className="card" style={{ marginTop: 16 }}>
-            <div className="card-title">
-              <span><ShoppingBag size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />Phase B: Daytime Customer Missions &amp; FEFO Transactions</span>
+          <div className="panel" style={{ marginTop: 18 }}>
+            <div className="panel-header">
+              <h3 className="panel-title">Daytime Trading &amp; FEFO Transactions</h3>
+              <span className="panel-meta mono">
+                Showing {Math.min(txLimit, dayData.daytime.transactions.length)} of {dayData.daytime.transactions.length}
+              </span>
             </div>
-            <div className="table-wrap">
+
+            <div className="table-wrap" style={{ marginBottom: 18 }}>
               <table className="ledger-table">
                 <thead>
                   <tr>
@@ -258,10 +268,7 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
               </table>
             </div>
 
-            <h4 style={{ margin: '18px 0 8px', fontSize: '0.86rem', color: '#14362D' }}>
-              Transaction Register (Showing {Math.min(txLimit, dayData.daytime.transactions.length)} of {dayData.daytime.transactions.length})
-            </h4>
-            <div className="table-wrap">
+            <div className="table-scroll">
               <table className="ledger-table">
                 <thead>
                   <tr>
@@ -286,24 +293,23 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
                         <td className="num">{fmtAUD(tx.total_cogs)}</td>
                         <td>
                           <button className="link-btn" onClick={() => inspectTransaction(tx.transaction_id)}>
-                            <Eye size={13} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
-                            {expandedTx === tx.transaction_id ? 'Hide' : 'Inspect'}
+                            {expandedTx === tx.transaction_id ? 'Hide' : 'Trace →'}
                           </button>
                         </td>
                       </tr>
                       {expandedTx === tx.transaction_id && txDetail && (
                         <tr>
-                          <td colSpan={7} style={{ background: '#F7F6F2', padding: '12px 16px' }}>
-                            <div style={{ fontSize: '0.76rem', fontWeight: 700, marginBottom: 6, color: '#14362D' }}>
-                              FEFO Batch Allocation for TX-{tx.transaction_id}
+                          <td colSpan={7} style={{ background: '#FAF9F6', padding: '12px 16px' }}>
+                            <div style={{ fontSize: '0.74rem', fontWeight: 700, marginBottom: 8, color: '#14362D', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                              FEFO Batch Allocation · TX-{tx.transaction_id}
                             </div>
                             <table className="ledger-table">
                               <thead>
                                 <tr>
                                   <th>SKU</th>
                                   <th>Product</th>
-                                  <th className="num">Batch #</th>
-                                  <th className="num">Expiry Day</th>
+                                  <th className="num">Batch</th>
+                                  <th className="num">Expiry</th>
                                   <th className="num">Qty</th>
                                   <th className="num">Line Rev</th>
                                 </tr>
@@ -330,7 +336,7 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
               </table>
             </div>
             {txLimit < dayData.daytime.transactions.length && (
-              <div style={{ marginTop: 10 }}>
+              <div style={{ marginTop: 12 }}>
                 <button className="btn-secondary" onClick={() => setTxLimit((v) => v + 50)}>
                   Load 50 more transactions
                 </button>
@@ -339,27 +345,29 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
           </div>
 
           {/* PHASE C: END OF DAY STORE BRAIN */}
-          <div className="card" style={{ marginTop: 16 }}>
-            <div className="card-title">
-              <span><Cpu size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />Phase C: End-of-Day Autonomous Store Brain Decisions ({dayData.endOfDay.brainEvents.length})</span>
-              {dayData.endOfDay.day60CutoffApplied && (
-                <span className="pill pill-pass">DAY 60 CUTOFF ACTIVE — 0 ORDERS PLACED</span>
+          <div className="panel" style={{ marginTop: 18 }}>
+            <div className="panel-header">
+              <h3 className="panel-title">End-of-Day Store Brain Decisions</h3>
+              {dayData.endOfDay.day60CutoffApplied ? (
+                <span className="pill pill-pass">Day 60 Cutoff · 0 Orders Placed</span>
+              ) : (
+                <span className="panel-meta mono">{dayData.endOfDay.brainEvents.length} events</span>
               )}
             </div>
 
             {dayData.endOfDay.ordersPlaced.length > 0 && (
-              <div style={{ marginBottom: 16 }}>
-                <h4 style={{ margin: '0 0 8px', fontSize: '0.84rem', color: '#14362D' }}>
-                  Replenishment Orders Placed at Close of Day {selectedDay} (Delivering Day {selectedDay + 1})
-                </h4>
+              <div style={{ marginBottom: 18 }}>
+                <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#5C5A52', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  Replenishment Orders Placed (Delivering Day {selectedDay + 1})
+                </div>
                 <div className="table-wrap">
                   <table className="ledger-table">
                     <thead>
                       <tr>
-                        <th>PO #</th>
+                        <th>PO</th>
                         <th>Product</th>
                         <th>Reason</th>
-                        <th className="num">Ordered Qty</th>
+                        <th className="num">Qty</th>
                         <th className="num">Unit Cost</th>
                         <th className="num">Total Spend</th>
                       </tr>
@@ -370,7 +378,7 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
                           <td className="mono">PO-{o.order_id}</td>
                           <td>
                             <button className="link-btn" onClick={() => onJumpToSku(o.product_id)}>
-                              {o.product_name}
+                              {o.product_name} →
                             </button>
                           </td>
                           <td>{o.reason}</td>
@@ -413,9 +421,9 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
                           'Store-Wide'
                         )}
                       </td>
-                      <td style={{ fontSize: '0.79rem' }}>{ev.trigger_metric}</td>
-                      <td style={{ fontSize: '0.79rem' }}>{ev.action_taken}</td>
-                      <td style={{ fontSize: '0.79rem', color: '#4D544F' }}>{ev.outcome_summary}</td>
+                      <td style={{ fontSize: '0.8rem' }}>{ev.trigger_metric}</td>
+                      <td style={{ fontSize: '0.8rem' }}>{ev.action_taken}</td>
+                      <td style={{ fontSize: '0.8rem', color: '#5C5A52' }}>{ev.outcome_summary}</td>
                     </tr>
                   ))}
                 </tbody>

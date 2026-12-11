@@ -185,11 +185,15 @@ async function runQa() {
     await stopServerInstance(server);
   }
 
-  // Re-checkpoint cleanly so supermarket.db stays self-contained for Git
-  const dbFinal = getDb();
-  dbFinal.pragma('wal_checkpoint(TRUNCATE)');
-  dbFinal.pragma('journal_mode = DELETE');
-  closeDb();
+  // Re-checkpoint cleanly so supermarket.db stays self-contained for Git (skip if another dev server holds WAL)
+  try {
+    const dbFinal = getDb();
+    dbFinal.pragma('wal_checkpoint(TRUNCATE)');
+    dbFinal.pragma('journal_mode = DELETE');
+    closeDb();
+  } catch (_) {
+    closeDb();
+  }
 
   console.log('================================================================');
   console.log('ALL QA GATES PASSED (100%)');

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Search, CheckCircle2 } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { fmtAUD, fmtInt, fmtPct } from '../utils/format';
 
 export default function ModelCatalogueTab({ catalogue, onJumpToSku }) {
@@ -30,75 +30,77 @@ export default function ModelCatalogueTab({ catalogue, onJumpToSku }) {
     <div>
       <div className="section-header">
         <div>
-          <div className="section-eyebrow">Model Declaration &amp; 60-SKU Catalogue</div>
-          <h2 className="section-title">Simulation Rules, Store Brain Logic &amp; Opening Inventory Proof</h2>
+          <div className="section-eyebrow">Model Declaration &amp; Catalogue</div>
+          <h2 className="section-title">Operating Parameters, Store Brain Rules &amp; Opening Buy</h2>
         </div>
+        <span className="pill pill-pass mono">
+          Opening Stock {fmtAUD(catalogue.openingInventoryCost)} / {fmtAUD(catalogue.openingInventoryBudget)} · PASS
+        </span>
       </div>
 
-      {/* Model Declaration Cards */}
       <div className="grid-2">
-        <div className="card">
-          <div className="card-title">
-            <span><BookOpen size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />Financial &amp; Operational Boundaries</span>
+        <div className="panel">
+          <div className="panel-header">
+            <h3 className="panel-title">Financial &amp; Operational Boundaries</h3>
           </div>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.84rem', color: '#333A36', lineHeight: 1.7 }}>
-            <li><strong>Store Profile:</strong> {cfg.storeName} ({cfg.location}).</li>
-            <li><strong>Horizon:</strong> {cfg.horizonDays} consecutive simulated days (Days 1–60).</li>
-            <li><strong>Opening Inventory Cap:</strong> Max {fmtAUD(cfg.openingInventoryBudget)}. Unused budget does <em>not</em> convert into cash.</li>
-            <li><strong>Opening Operating Cash:</strong> {fmtAUD(cfg.openingCash)} at start of Day 1, used strictly for replenishment.</li>
-            <li><strong>Daily Cycle:</strong> Morning deliveries (fixed 1-day lead time) &amp; pre-opening expiry write-offs &rarr; Daytime FEFO sales &rarr; EOD Store Brain review.</li>
-            <li><strong>Day 60 Cutoff:</strong> Zero replenishment orders permitted at the close of Day 60.</li>
+          <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.84rem', color: '#33322E', lineHeight: 1.75 }}>
+            <li><strong>Store:</strong> {cfg.storeName} ({cfg.location}).</li>
+            <li><strong>Horizon:</strong> {cfg.horizonDays} consecutive days (Days 1–60).</li>
+            <li><strong>Opening Inventory Cap:</strong> Max {fmtAUD(cfg.openingInventoryBudget)}. Unused budget does not convert into cash.</li>
+            <li><strong>Opening Operating Cash:</strong> Fixed {fmtAUD(cfg.openingCash)} on Day 1, used strictly for replenishment.</li>
+            <li><strong>Daily Cycle:</strong> Morning deliveries (1-day lead time) &amp; pre-opening expiry write-offs → Daytime FEFO sales → EOD Store Brain review.</li>
+            <li><strong>Day 60 Cutoff:</strong> 0 replenishment orders permitted at close of Day 60.</li>
           </ul>
         </div>
 
-        <div className="card">
-          <div className="card-title">
-            <span>Customer Demand &amp; Time-Slot Mission Weights</span>
+        <div className="panel">
+          <div className="panel-header">
+            <h3 className="panel-title">Demand Profile &amp; FEFO Issuance</h3>
           </div>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.84rem', color: '#333A36', lineHeight: 1.7 }}>
-            <li><strong>Weekday Foot Traffic (Mon–Fri):</strong> Mean {cfg.trafficProfile.weekday.meanCustomers} customers/day (Morning Commute 30%, Lunch Rush 38%, Evening Top-Up 22%, Late Convenience 10%).</li>
-            <li><strong>Weekend Foot Traffic (Sat–Sun):</strong> Mean {cfg.trafficProfile.weekend.meanCustomers} customers/day (Morning 16%, Lunch 34%, Evening Pantry Restock 34%, Late Convenience 16%) with larger top-up baskets.</li>
-            <li><strong>Demand Tiers:</strong> Staple weight {cfg.demandTierWeights.staple}x, Frequent {cfg.demandTierWeights.frequent}x, Occasional {cfg.demandTierWeights.occasional}x, with {cfg.missionMatchBoost}x mission-tag affinity boost.</li>
-            <li><strong>FEFO Fulfillment:</strong> Strict <span className="mono">ORDER BY expiry_day ASC, batch_id ASC</span>; 0 overselling and 0 expired sales.</li>
+          <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.84rem', color: '#33322E', lineHeight: 1.75 }}>
+            <li><strong>Weekdays (Mon–Fri):</strong> Mean {cfg.trafficProfile.weekday.meanCustomers} customers/day (Morning 30%, Lunch 38%, Evening 22%, Late 10%).</li>
+            <li><strong>Weekends (Sat–Sun):</strong> Mean {cfg.trafficProfile.weekend.meanCustomers} customers/day (Morning 16%, Lunch 34%, Evening 34%, Late 16%) with larger top-up baskets.</li>
+            <li><strong>Selection Weights:</strong> Staple {cfg.demandTierWeights.staple}x · Frequent {cfg.demandTierWeights.frequent}x · Occasional {cfg.demandTierWeights.occasional}x · Mission boost {cfg.missionMatchBoost}x.</li>
+            <li><strong>FEFO Policy:</strong> Strict <span className="mono">ORDER BY expiry_day ASC, batch_id ASC</span>. Zero overselling and zero expired sales.</li>
           </ul>
         </div>
 
-        <div className="card" style={{ gridColumn: '1 / -1' }}>
-          <div className="card-title">
-            <span>Autonomous Store Brain Rules &amp; Prioritization Formula</span>
+        <div className="panel" style={{ gridColumn: '1 / -1' }}>
+          <div className="panel-header">
+            <h3 className="panel-title">Autonomous Store Brain Thresholds &amp; Priority Logic</h3>
           </div>
-          <div className="grid-3" style={{ fontSize: '0.83rem', color: '#333A36' }}>
+          <div className="grid-3" style={{ fontSize: '0.83rem', color: '#33322E', lineHeight: 1.65 }}>
             <div>
-              <strong>Condition Detection (EOD):</strong>
-              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
-                <li><span className="mono">SOLD_OUT</span>: sellable qty === 0</li>
-                <li><span className="mono">LOW_STOCK</span>: qty &le; reorderPoint (1.6d short perishable, 2.5d medium, 3.5d long-life)</li>
-                <li><span className="mono">NEAR_EXPIRY</span>: active batch expiring on Day d+1 or d+2</li>
-                <li><span className="mono">SLOW_MOVING</span>: after Day 7, 7-day sales &le; 2 units &amp; cover &gt; 18 days</li>
+              <div className="briefing-step-label" style={{ marginBottom: 6 }}>Condition Detection (EOD)</div>
+              <ul style={{ margin: 0, paddingLeft: 18 }}>
+                <li><strong>Sold Out:</strong> sellable qty === 0</li>
+                <li><strong>Low Stock:</strong> qty &le; reorder point (1.6d short perishable, 2.5d medium, 3.5d long-life)</li>
+                <li><strong>Near Expiry:</strong> active batch expiring on Day d+1 or d+2</li>
+                <li><strong>Slow-Moving:</strong> after Day 7, 7-day sales &le; 2 units &amp; cover &gt; 18 days</li>
               </ul>
             </div>
             <div>
-              <strong>Replenishment Priority &amp; Perishable Cap:</strong>
-              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
-                <li>Priority Score: <span className="mono">{cfg.storeBrain.priorityFormula}</span> (descending)</li>
-                <li>Perishable Order Cap: <span className="mono">{cfg.storeBrain.perishableOrderCapFormula}</span></li>
-                <li>Slow-moving SKUs are automatically suppressed from replenishment.</li>
+              <div className="briefing-step-label" style={{ marginBottom: 6 }}>Priority &amp; Perishable Cap</div>
+              <ul style={{ margin: 0, paddingLeft: 18 }}>
+                <li>Ranking: <span className="mono">{cfg.storeBrain.priorityFormula}</span> (descending)</li>
+                <li>Perishable cap: <span className="mono">{cfg.storeBrain.perishableOrderCapFormula}</span></li>
+                <li>Flagged Slow-Moving SKUs are suppressed from replenishment.</li>
               </ul>
             </div>
             <div>
-              <strong>Cash Constraint &amp; Solvency Gate:</strong>
-              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
-                <li>Cash deducted immediately when order is placed.</li>
-                <li>If full order exceeds cash, orders maximum affordable partial qty and logs <span className="mono">CASH_CONSTRAINED</span>.</li>
-                <li>If 1 unit exceeds cash, defers order (zero overdrafts).</li>
+              <div className="briefing-step-label" style={{ marginBottom: 6 }}>Cash Constraint &amp; Solvency</div>
+              <ul style={{ margin: 0, paddingLeft: 18 }}>
+                <li>Cash is deducted immediately upon placing an order.</li>
+                <li>Partial fills occur when full order exceeds cash, logging <strong>Cash Constrained</strong>.</li>
+                <li>Orders are deferred if 1 unit exceeds cash (0 overdrafts).</li>
               </ul>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Budget Proof Banner + Catalogue Table */}
-      <div className="card" style={{ marginTop: 16 }}>
+      {/* 60-SKU Catalogue Table */}
+      <div className="panel" style={{ marginTop: 18 }}>
         <div
           style={{
             display: 'flex',
@@ -110,20 +112,17 @@ export default function ModelCatalogueTab({ catalogue, onJumpToSku }) {
           }}
         >
           <div>
-            <h3 style={{ margin: 0, fontSize: '1rem', color: '#14362D' }}>
-              Swanston Street Opening Catalogue ({catalogue.skuCount} SKUs)
+            <h3 className="panel-title">
+              Opening Inventory Catalogue ({catalogue.skuCount} SKUs)
             </h3>
-            <div style={{ marginTop: 4, fontSize: '0.82rem', color: '#15803D', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <CheckCircle2 size={15} />
-              <span className="mono">
-                SUM(unit_cost * initial_qty) = {fmtAUD(catalogue.openingInventoryCost)} &le; {fmtAUD(catalogue.openingInventoryBudget)} (Budget Headroom: {fmtAUD(catalogue.openingInventoryBudget - catalogue.openingInventoryCost)})
-              </span>
+            <div className="mono" style={{ marginTop: 3, fontSize: '0.78rem', color: '#166534' }}>
+              SUM(unit_cost × initial_qty) = {fmtAUD(catalogue.openingInventoryCost)} ≤ {fmtAUD(catalogue.openingInventoryBudget)} · Headroom {fmtAUD(catalogue.openingInventoryBudget - catalogue.openingInventoryCost)}
             </div>
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-              <Search size={14} style={{ position: 'absolute', left: 10, color: '#767D78' }} />
+              <Search size={14} style={{ position: 'absolute', left: 10, color: '#7C7970' }} />
               <input
                 className="input-control"
                 placeholder="Search SKU or product..."
@@ -146,17 +145,17 @@ export default function ModelCatalogueTab({ catalogue, onJumpToSku }) {
           </div>
         </div>
 
-        <div className="table-wrap">
+        <div className="table-scroll">
           <table className="ledger-table">
             <thead>
               <tr>
                 <th>SKU</th>
-                <th>Product Name</th>
+                <th>Product</th>
                 <th>Category</th>
                 <th>Tier</th>
                 <th className="num">Shelf Life</th>
                 <th className="num">Unit Cost</th>
-                <th className="num">Retail Price</th>
+                <th className="num">Price</th>
                 <th className="num">Margin</th>
                 <th className="num">Init Qty</th>
                 <th className="num">Opening Cost</th>
@@ -168,11 +167,11 @@ export default function ModelCatalogueTab({ catalogue, onJumpToSku }) {
                   <td className="mono" style={{ fontSize: '0.76rem' }}>{p.sku}</td>
                   <td>
                     <button className="link-btn" onClick={() => onJumpToSku(p.product_id)}>
-                      {p.name}
+                      {p.name} →
                     </button>
                   </td>
-                  <td>{p.category}</td>
-                  <td><span className="pill pill-neutral">{p.demand_tier}</span></td>
+                  <td style={{ color: '#5C5A52' }}>{p.category}</td>
+                  <td><span className="pill pill-info">{p.demand_tier}</span></td>
                   <td className="num">{p.is_perishable ? `${p.shelf_life_days}d` : 'Non-perish'}</td>
                   <td className="num">{fmtAUD(p.unit_cost)}</td>
                   <td className="num">{fmtAUD(p.unit_price)}</td>

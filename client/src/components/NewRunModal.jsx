@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { X, Play, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { X, Play } from 'lucide-react';
 import { fmtAUD } from '../utils/format';
 
 const MAX_BUDGET = 40000;
@@ -20,7 +20,6 @@ export default function NewRunModal({ catalogue, onClose, onLaunch, simulating }
     const parsedQuantities = {};
     let totalCostCents = 0;
 
-    // Validate optional seed
     let parsedSeed;
     if (seedInput.trim() !== '') {
       if (!/^\d+$/.test(seedInput.trim())) {
@@ -35,11 +34,10 @@ export default function NewRunModal({ catalogue, onClose, onLaunch, simulating }
       }
     }
 
-    // Validate every SKU opening quantity (reject negative, fractional, non-numeric)
     for (const p of catalogue.products) {
       const raw = (qtyInputs[p.product_id] ?? '').trim();
       if (raw === '' || !/^\d+$/.test(raw)) {
-        errors.push(`${p.sku}: Opening quantity "${raw}" must be a non-negative whole integer (no negatives, decimals, or text).`);
+        errors.push(`${p.sku}: Opening quantity "${raw}" must be a non-negative whole integer.`);
         continue;
       }
       const q = Number(raw);
@@ -55,7 +53,7 @@ export default function NewRunModal({ catalogue, onClose, onLaunch, simulating }
     const budgetExceeded = totalCostCents > MAX_BUDGET * 100;
     if (budgetExceeded) {
       errors.push(
-        `Opening inventory cost ${fmtAUD(totalCost)} exceeds the strict A$40,000.00 ceiling by ${fmtAUD(totalCost - MAX_BUDGET)}.`
+        `Opening inventory cost ${fmtAUD(totalCost)} exceeds the A$40,000.00 ceiling by ${fmtAUD(totalCost - MAX_BUDGET)}.`
       );
     }
 
@@ -92,7 +90,7 @@ export default function NewRunModal({ catalogue, onClose, onLaunch, simulating }
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(20, 54, 45, 0.48)',
+        background: 'rgba(20, 54, 45, 0.42)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -101,53 +99,53 @@ export default function NewRunModal({ catalogue, onClose, onLaunch, simulating }
       }}
     >
       <div
-        className="card"
+        className="panel"
         style={{
           width: '100%',
           maxWidth: 740,
           maxHeight: '90vh',
           overflowY: 'auto',
-          padding: '22px 24px',
+          padding: '22px 26px',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <div>
             <div className="section-eyebrow">Append-Only Simulation Runner</div>
-            <h3 style={{ margin: 0, fontSize: '1.08rem', color: '#14362D' }}>
+            <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#1C1B18' }}>
               Launch New 60-Day Simulation
             </h3>
           </div>
           <button className="btn-secondary" onClick={onClose} aria-label="Close modal">
-            <X size={16} />
+            <X size={15} />
           </button>
         </div>
 
-        <p style={{ margin: '0 0 14px', fontSize: '0.83rem', color: '#4D544F' }}>
-          Creates a separate new 60-day run in SQLite without altering the locked Submitted Run (<code>RUN-2026-SWANSTON-01</code>). Opening operating cash is fixed at <strong>A$15,000.00</strong> and opening inventory cost must satisfy <code>SUM(unit_cost * initial_qty) &le; A$40,000.00</code>.
+        <p style={{ margin: '0 0 16px', fontSize: '0.83rem', color: '#5C5A52' }}>
+          Appends an independent 60-day run to SQLite without altering <span className="mono">RUN-2026-SWANSTON-01</span>. Opening cash is fixed at <strong className="mono">A$15,000.00</strong> and opening stock must satisfy <span className="mono">SUM(unit_cost × initial_qty) ≤ A$40,000.00</span>.
         </p>
 
         <form onSubmit={handleSubmit}>
           <div className="grid-2" style={{ marginBottom: 14 }}>
             <div>
-              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: 4 }}>
-                Optional Deterministic Seed (Whole Integer)
+              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 5, color: '#5C5A52' }}>
+                Optional Seed (Whole Integer)
               </label>
               <input
                 className="input-control mono"
                 style={{ width: '100%' }}
-                placeholder="Leave blank for random seed"
+                placeholder="Blank for random seed"
                 value={seedInput}
                 onChange={(e) => setSeedInput(e.target.value)}
               />
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: 4 }}>
-                Opening Operating Cash (Fixed Boundary)
+              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 5, color: '#5C5A52' }}>
+                Opening Operating Cash (Fixed)
               </label>
               <input
                 className="input-control mono"
-                style={{ width: '100%', background: '#F1EFE9', color: '#4D544F' }}
+                style={{ width: '100%', background: '#FAF9F6', color: '#5C5A52' }}
                 value="A$15,000.00 (Locked)"
                 readOnly
                 disabled
@@ -155,13 +153,12 @@ export default function NewRunModal({ catalogue, onClose, onLaunch, simulating }
             </div>
           </div>
 
-          {/* Live Budget Gauge */}
           <div
             style={{
               padding: '10px 14px',
-              borderRadius: 8,
+              borderRadius: 6,
               border: `1px solid ${validation.isValid ? '#BBF7D0' : '#FECACA'}`,
-              background: validation.isValid ? '#EAF7EE' : '#FEECEC',
+              background: validation.isValid ? '#ECFDF3' : '#FEF2F2',
               marginBottom: 14,
               display: 'flex',
               justifyContent: 'space-between',
@@ -170,23 +167,16 @@ export default function NewRunModal({ catalogue, onClose, onLaunch, simulating }
               gap: 8,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.83rem', fontWeight: 600 }}>
-              {validation.isValid ? (
-                <CheckCircle2 size={16} color="#15803D" />
-              ) : (
-                <AlertTriangle size={16} color="#B91C1C" />
-              )}
-              <span className="mono">
-                Opening Inventory Cost: {fmtAUD(validation.totalCost)} / A$40,000.00
-              </span>
-            </div>
+            <span className="mono" style={{ fontSize: '0.8rem', fontWeight: 600, color: validation.isValid ? '#166534' : '#991B1B' }}>
+              Opening Cost: {fmtAUD(validation.totalCost)} / A$40,000.00 · {validation.isValid ? 'PASS' : 'INVALID'}
+            </span>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
                 type="button"
                 className="btn-secondary"
                 onClick={() => setShowStockEditor((v) => !v)}
               >
-                {showStockEditor ? 'Hide Opening Stock Editor' : 'Customize Opening Quantities'}
+                {showStockEditor ? 'Hide Quantities' : 'Customize Opening Quantities'}
               </button>
               {showStockEditor && (
                 <button type="button" className="btn-secondary" onClick={handleResetDefaults}>
@@ -196,17 +186,16 @@ export default function NewRunModal({ catalogue, onClose, onLaunch, simulating }
             </div>
           </div>
 
-          {/* Validation Errors */}
           {!validation.isValid && (
             <div
               style={{
-                background: '#FEECEC',
+                background: '#FEF2F2',
                 border: '1px solid #FECACA',
-                borderRadius: 8,
+                borderRadius: 6,
                 padding: '10px 14px',
                 marginBottom: 14,
                 fontSize: '0.8rem',
-                color: '#B91C1C',
+                color: '#991B1B',
               }}
             >
               <strong>Validation Blocked Launch:</strong>
@@ -215,15 +204,14 @@ export default function NewRunModal({ catalogue, onClose, onLaunch, simulating }
                   <li key={idx}>{err}</li>
                 ))}
                 {validation.errors.length > 5 && (
-                  <li>...and {validation.errors.length - 5} more validation error(s).</li>
+                  <li>...and {validation.errors.length - 5} more error(s).</li>
                 )}
               </ul>
             </div>
           )}
 
-          {/* Optional Opening Stock Quantity Editor */}
           {showStockEditor && (
-            <div className="table-wrap" style={{ maxHeight: 260, overflowY: 'auto', marginBottom: 14, border: '1px solid #E2DFD7', borderRadius: 8 }}>
+            <div className="table-scroll" style={{ maxHeight: 250, marginBottom: 14 }}>
               <table className="ledger-table">
                 <thead>
                   <tr>
@@ -254,11 +242,12 @@ export default function NewRunModal({ catalogue, onClose, onLaunch, simulating }
                               setQtyInputs((prev) => ({ ...prev, [p.product_id]: e.target.value }))
                             }
                             style={{
-                              width: 78,
-                              padding: '4px 7px',
+                              width: 76,
+                              height: 28,
+                              padding: '0 7px',
                               textAlign: 'right',
-                              borderColor: valid ? '#CFCBC0' : '#B91C1C',
-                              background: valid ? '#FFFFFF' : '#FEECEC',
+                              borderColor: valid ? '#D1CDC1' : '#991B1B',
+                              background: valid ? '#FFFFFF' : '#FEF2F2',
                             }}
                           />
                         </td>
@@ -277,11 +266,11 @@ export default function NewRunModal({ catalogue, onClose, onLaunch, simulating }
             </button>
             <button
               type="submit"
-              className="btn-primary"
+              className="btn-forest"
               disabled={!validation.isValid || simulating}
             >
-              <Play size={14} />
-              {simulating ? 'Simulating 60 Days...' : 'Run 60-Day Simulation'}
+              <Play size={13} />
+              {simulating ? 'Simulating...' : 'Run 60-Day Simulation'}
             </button>
           </div>
         </form>
