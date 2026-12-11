@@ -164,7 +164,7 @@ export default function ModelCatalogueTab({ catalogue, onJumpToSku }) {
             <tbody>
               {filtered.map((p) => (
                 <tr key={p.product_id}>
-                  <td className="mono" style={{ fontSize: '0.76rem' }}>{p.sku}</td>
+                  <td><span className="code-chip">{p.sku}</span></td>
                   <td>
                     <button className="link-btn" onClick={() => onJumpToSku(p.product_id)}>
                       {p.name} →

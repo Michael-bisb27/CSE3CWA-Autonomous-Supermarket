@@ -5,13 +5,26 @@ import DailyInspectorTab from './components/DailyInspectorTab';
 import AssuranceAuditTab from './components/AssuranceAuditTab';
 import ModelCatalogueTab from './components/ModelCatalogueTab';
 import NewRunModal from './components/NewRunModal';
+import { fmtAUD } from './utils/format';
 
-const TABS = [
-  { id: 'report', label: '60-Day Commercial Report' },
-  { id: 'daily', label: 'Daily Report Inspector (Days 1–60)' },
-  { id: 'assurance', label: 'Commercial Assurance & Audit' },
-  { id: 'model', label: 'Model Declaration & Catalogue' },
-];
+const VIEW_META = {
+  report: {
+    name: '60-Day Commercial Report',
+    key: '1',
+  },
+  daily: {
+    name: 'Daily Report Inspector',
+    key: '2',
+  },
+  assurance: {
+    name: 'Commercial Assurance',
+    key: '3',
+  },
+  model: {
+    name: 'Model & SKU Catalogue',
+    key: '4',
+  },
+};
 
 export default function App() {
   const [runs, setRuns] = useState([]);
@@ -68,6 +81,23 @@ export default function App() {
     };
   }, [activeRunId]);
 
+  // Keyboard shortcuts (1-4) for seamless live walkthrough navigation
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (showNewRunModal || e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (e.target && e.target.tagName ? e.target.tagName : '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.target?.isContentEditable) {
+        return;
+      }
+      if (e.key === '1') setActiveTab('report');
+      else if (e.key === '2') setActiveTab('daily');
+      else if (e.key === '3') setActiveTab('assurance');
+      else if (e.key === '4') setActiveTab('model');
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showNewRunModal]);
+
   async function handleNewSimulation(payload = {}) {
     setSimulating(true);
     try {
@@ -111,115 +141,205 @@ export default function App() {
   }
 
   const activeRunMeta = runs.find((r) => r.run_id === activeRunId);
+  const assuranceStatus = report?.part4?.overallStatus || 'PASS';
+  const passedChecksCount = report?.part4?.checks
+    ? Object.values(report.part4.checks).filter((c) => c.status === 'PASS').length
+    : 4;
+  const selectedDayMeta = report?.part1?.dailySeries?.find((d) => d.day === selectedDay);
+
+  let contextTag = 'Days 1–60 Aggregate Ledger';
+  if (activeTab === 'daily') {
+    contextTag = selectedDayMeta
+      ? `Day ${selectedDay} of 60 · ${selectedDayMeta.day_of_week}`
+      : `Day ${selectedDay} of 60`;
+  } else if (activeTab === 'assurance') {
+    contextTag = `${passedChecksCount}/4 Live SQLite Checks`;
+  } else if (activeTab === 'model') {
+    contextTag = `${catalogue?.skuCount || 60} SKUs · A$40k Cap`;
+  }
+
+  const openingCostDisplay = report?.run?.opening_inventory_cost ?? catalogue?.openingInventoryCost ?? 38734.35;
 
   return (
-    <div>
-      {/* Persistent Top Bar */}
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand-block">
-            <h1 className="brand-title">Swanston Autonomous Market — Melbourne CBD</h1>
-            <p className="brand-subtitle">
-              Swanston St &amp; Melbourne Town Hall · Autonomous Operations &amp; Commercial Ledger
-            </p>
-          </div>
-
-          <div className="topbar-controls">
-            <select
-              className="run-select"
-              value={activeRunId}
-              onChange={(e) => setActiveRunId(e.target.value)}
-              aria-label="Active Simulation Run"
-            >
-              {runs.map((r) => (
-                <option key={r.run_id} value={r.run_id}>
-                  {r.run_id} {r.is_submitted ? '(Submitted)' : ''}
-                </option>
-              ))}
-            </select>
-
-            {activeRunMeta?.is_submitted ? (
-              <span className="badge-submitted">
-                <Lock size={11} /> Submitted Run (Locked)
-              </span>
-            ) : (
-              <span className="badge-immutable">
-                <Lock size={11} /> Read-Only Archive
-              </span>
-            )}
-
-            <button className="copy-pill" onClick={handleCopyRunId} title="Copy Run ID">
-              {copied ? <Check size={12} /> : <Copy size={12} />}
-              <span>{activeRunId || '—'}</span>
-            </button>
-
-            <button
-              className="btn-primary"
-              onClick={() => setShowNewRunModal(true)}
-              disabled={simulating || !catalogue}
-            >
-              <Plus size={14} />
-              <span>{simulating ? 'Simulating...' : 'New Simulation'}</span>
-            </button>
+    <div className="app-shell">
+      {/* ==================== FIXED LEFT SIDEBAR (260px) ==================== */}
+      <aside className="sidebar">
+        {/* 1. Store Identity Header */}
+        <div className="sidebar-brand">
+          <div className="monogram">SAM</div>
+          <div>
+            <h1 className="sidebar-store-name">Swanston Market</h1>
+            <p className="sidebar-store-sub">Melbourne CBD · Store #01</p>
           </div>
         </div>
-      </header>
 
-      {/* Top-Level Navigation */}
-      <nav className="tabbar">
-        <div className="tabbar-inner">
-          {TABS.map((tab) => (
-            <button
-              key={tab.id}
-              className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="live-status-row">
+          <span className="live-dot" />
+          <span>Store Brain Online · Unstaffed</span>
         </div>
-      </nav>
 
-      {/* Main Content */}
-      <main className="main-container">
-        {loading || !report || !catalogue ? (
-          <div className="loading-state">Loading 60-day ledger from SQLite...</div>
-        ) : (
-          <>
-            {activeTab === 'report' && (
-              <CommercialReportTab
-                report={report}
-                onJumpToDay={handleJumpToDay}
-                onJumpToSku={handleJumpToSku}
-              />
-            )}
-            {activeTab === 'daily' && (
-              <DailyInspectorTab
-                runId={activeRunId}
-                dailySeries={report.part1.dailySeries}
-                selectedDay={selectedDay}
-                onSelectDay={setSelectedDay}
-                onJumpToSku={handleJumpToSku}
-              />
-            )}
-            {activeTab === 'assurance' && (
-              <AssuranceAuditTab
-                runId={activeRunId}
-                assurance={report.part4}
-                products={catalogue.products}
-                initialProductId={auditProductId}
-                onJumpToDay={handleJumpToDay}
-              />
-            )}
-            {activeTab === 'model' && (
-              <ModelCatalogueTab
-                catalogue={catalogue}
-                onJumpToSku={handleJumpToSku}
-              />
-            )}
-          </>
-        )}
-      </main>
+        {/* 2. Simulation Run Control Module */}
+        <div className="sidebar-run-card">
+          <div className="sidebar-module-label">Simulation Ledger</div>
+          <select
+            className="sidebar-run-select"
+            value={activeRunId}
+            onChange={(e) => setActiveRunId(e.target.value)}
+            aria-label="Active Simulation Run"
+          >
+            {runs.map((r) => (
+              <option key={r.run_id} value={r.run_id}>
+                {r.run_id} {r.is_submitted ? '(Submitted)' : ''}
+              </option>
+            ))}
+          </select>
+
+          <div className="sidebar-lock-row">
+            <span className={`sidebar-lock-badge ${activeRunMeta?.is_submitted ? '' : 'archive'}`}>
+              <Lock size={10} />
+              {activeRunMeta?.is_submitted ? 'Submitted · Append-Only' : 'Archived · Read-Only'}
+            </span>
+            <button className="sidebar-copy-btn" onClick={handleCopyRunId} title="Copy Run ID">
+              {copied ? <Check size={10} /> : <Copy size={10} />}
+              <span>{copied ? 'Copied' : 'Copy ID'}</span>
+            </button>
+          </div>
+
+          <button
+            className="sidebar-new-btn"
+            onClick={() => setShowNewRunModal(true)}
+            disabled={simulating || !catalogue}
+          >
+            <Plus size={13} />
+            <span>{simulating ? 'Simulating...' : 'New 60-Day Run'}</span>
+          </button>
+        </div>
+
+        {/* 3. Grouped Primary Navigation (4 Views Only) */}
+        <nav className="sidebar-nav" aria-label="Primary Navigation">
+          <div>
+            <div className="nav-group-label">Commercial &amp; Operations</div>
+            <button
+              className={`nav-item ${activeTab === 'report' ? 'active' : ''}`}
+              onClick={() => setActiveTab('report')}
+            >
+              <span>60-Day Commercial Report</span>
+              <span className="nav-item-right">
+                <span className="kbd-hint">1</span>
+              </span>
+            </button>
+            <button
+              className={`nav-item ${activeTab === 'daily' ? 'active' : ''}`}
+              onClick={() => setActiveTab('daily')}
+            >
+              <span>Daily Report Inspector</span>
+              <span className="nav-item-right">
+                <span className="nav-pill">60d</span>
+                <span className="kbd-hint">2</span>
+              </span>
+            </button>
+          </div>
+
+          <div>
+            <div className="nav-group-label">Audit &amp; Configuration</div>
+            <button
+              className={`nav-item ${activeTab === 'assurance' ? 'active' : ''}`}
+              onClick={() => setActiveTab('assurance')}
+            >
+              <span>Commercial Assurance</span>
+              <span className="nav-item-right">
+                <span className={`nav-pill ${assuranceStatus === 'PASS' ? 'pass' : 'fail'}`}>
+                  {assuranceStatus}
+                </span>
+                <span className="kbd-hint">3</span>
+              </span>
+            </button>
+            <button
+              className={`nav-item ${activeTab === 'model' ? 'active' : ''}`}
+              onClick={() => setActiveTab('model')}
+            >
+              <span>Model &amp; SKU Catalogue</span>
+              <span className="nav-item-right">
+                <span className="nav-pill">{catalogue?.skuCount || 60} SKUs</span>
+                <span className="kbd-hint">4</span>
+              </span>
+            </button>
+          </div>
+        </nav>
+
+        {/* 4. Sidebar System Footer */}
+        <div className="sidebar-footer">
+          <div>DB: SQLite WAL (Immutable)</div>
+          <div>Currency: AUD (A$) · 1d Lead</div>
+        </div>
+      </aside>
+
+      {/* ==================== WORKSPACE COLUMN ==================== */}
+      <div className="workspace-column">
+        {/* Slim Sticky Top Context & Breadcrumb Bar (52px) */}
+        <header className="context-bar">
+          <div className="breadcrumb-group">
+            <span className="breadcrumb-root">Melbourne CBD</span>
+            <span className="breadcrumb-sep">/</span>
+            <span className="breadcrumb-current">{VIEW_META[activeTab].name}</span>
+            <span className="context-tag">{contextTag}</span>
+          </div>
+
+          <div className="context-pills">
+            <span className="context-pill-muted">
+              Opening Cap: {fmtAUD(openingCostDisplay)} / A$40k
+            </span>
+            <button
+              className={`context-audit-btn ${assuranceStatus === 'PASS' ? '' : 'fail'}`}
+              onClick={() => setActiveTab('assurance')}
+              title="Jump to Commercial Assurance"
+            >
+              Audit: {passedChecksCount}/4 {assuranceStatus}
+            </button>
+          </div>
+        </header>
+
+        {/* Main Workspace Canvas */}
+        <main className="main-container">
+          {loading || !report || !catalogue ? (
+            <div className="loading-state">Loading 60-day ledger from SQLite...</div>
+          ) : (
+            <>
+              {activeTab === 'report' && (
+                <CommercialReportTab
+                  report={report}
+                  onJumpToDay={handleJumpToDay}
+                  onJumpToSku={handleJumpToSku}
+                />
+              )}
+              {activeTab === 'daily' && (
+                <DailyInspectorTab
+                  runId={activeRunId}
+                  dailySeries={report.part1.dailySeries}
+                  selectedDay={selectedDay}
+                  onSelectDay={setSelectedDay}
+                  onJumpToSku={handleJumpToSku}
+                />
+              )}
+              {activeTab === 'assurance' && (
+                <AssuranceAuditTab
+                  runId={activeRunId}
+                  assurance={report.part4}
+                  products={catalogue.products}
+                  initialProductId={auditProductId}
+                  onJumpToDay={handleJumpToDay}
+                />
+              )}
+              {activeTab === 'model' && (
+                <ModelCatalogueTab
+                  catalogue={catalogue}
+                  onJumpToSku={handleJumpToSku}
+                />
+              )}
+            </>
+          )}
+        </main>
+      </div>
 
       {showNewRunModal && catalogue && (
         <NewRunModal

@@ -34,3 +34,15 @@ const EXACT_CONDITION_LABELS = {
 export function conditionLabel(type) {
   return EXACT_CONDITION_LABELS[type] || String(type || '').replace(/_/g, ' ');
 }
+
+export function fmtPO(orderId) {
+  return `PO-${String(orderId).padStart(4, '0')}`;
+}
+
+export function fmtTx(txId) {
+  return `TX-${String(txId).padStart(4, '0')}`;
+}
+
+export function fmtBatch(batchId) {
+  return `BATCH #${batchId}`;
+}

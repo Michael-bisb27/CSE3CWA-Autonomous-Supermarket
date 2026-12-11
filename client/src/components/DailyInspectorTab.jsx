@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { fmtAUD, fmtInt, severityClass, conditionLabel } from '../utils/format';
+import { fmtAUD, fmtInt, fmtPO, fmtTx, fmtBatch, severityClass, conditionLabel } from '../utils/format';
 
 export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onSelectDay, onJumpToSku }) {
   const [dayData, setDayData] = useState(null);
@@ -177,14 +177,14 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
                     <tbody>
                       {dayData.morning.deliveries.map((d) => (
                         <tr key={d.order_id}>
-                          <td className="mono">PO-{d.order_id}</td>
+                          <td><span className="code-chip">{fmtPO(d.order_id)}</span></td>
                           <td>
                             <button className="link-btn" onClick={() => onJumpToSku(d.product_id)}>
                               {d.product_name} →
                             </button>
                           </td>
                           <td className="num">{fmtInt(d.ordered_qty)}</td>
-                          <td className="num">#{d.batch_id}</td>
+                          <td className="num"><span className="code-chip">{fmtBatch(d.batch_id)}</span></td>
                           <td className="num">{d.expiry_day ? `Day ${d.expiry_day}` : 'Non-perish'}</td>
                         </tr>
                       ))}
@@ -220,7 +220,7 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
                               {w.product_name} →
                             </button>
                           </td>
-                          <td className="num">#{w.batch_id}</td>
+                          <td className="num"><span className="code-chip">{fmtBatch(w.batch_id)}</span></td>
                           <td className="num">{fmtInt(-w.qty_delta)}</td>
                           <td className="num" style={{ color: '#991B1B', fontWeight: 600 }}>
                             {fmtAUD(-w.value_impact)}
@@ -285,7 +285,7 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
                   {dayData.daytime.transactions.slice(0, txLimit).map((tx) => (
                     <React.Fragment key={tx.transaction_id}>
                       <tr>
-                        <td className="mono">TX-{tx.transaction_id}</td>
+                        <td><span className="code-chip">{fmtTx(tx.transaction_id)}</span></td>
                         <td className="mono" style={{ fontSize: '0.76rem' }}>{tx.time_slot}</td>
                         <td>{tx.mission_type}</td>
                         <td className="num">{tx.total_units}</td>
@@ -317,9 +317,9 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
                               <tbody>
                                 {txDetail.items.map((it) => (
                                   <tr key={it.item_id}>
-                                    <td className="mono">{it.sku}</td>
+                                    <td><span className="code-chip">{it.sku}</span></td>
                                     <td>{it.product_name}</td>
-                                    <td className="num">#{it.batch_id} ({it.source_type})</td>
+                                    <td className="num"><span className="code-chip">{fmtBatch(it.batch_id)}</span> <span style={{ fontSize: '0.72rem', color: '#7C7970' }}>{it.source_type}</span></td>
                                     <td className="num">{it.expiry_day ? `Day ${it.expiry_day}` : 'Non-perish'}</td>
                                     <td className="num">{it.quantity}</td>
                                     <td className="num">{fmtAUD(it.line_revenue)}</td>
@@ -375,7 +375,7 @@ export default function DailyInspectorTab({ runId, dailySeries, selectedDay, onS
                     <tbody>
                       {dayData.endOfDay.ordersPlaced.map((o) => (
                         <tr key={o.order_id}>
-                          <td className="mono">PO-{o.order_id}</td>
+                          <td><span className="code-chip">{fmtPO(o.order_id)}</span></td>
                           <td>
                             <button className="link-btn" onClick={() => onJumpToSku(o.product_id)}>
                               {o.product_name} →

@@ -416,7 +416,7 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
                       <button className="link-btn" onClick={() => onJumpToSku(p.product_id)}>
                         {p.name} →
                       </button>
-                      <div className="mono" style={{ fontSize: '0.72rem', color: '#7C7970' }}>{p.sku}</div>
+                      <div style={{ marginTop: 3 }}><span className="code-chip">{p.sku}</span></div>
                     </td>
                     <td style={{ color: '#5C5A52' }}>{p.category}</td>
                     <td className="num">{fmtInt(p.units_sold)}</td>
@@ -452,7 +452,7 @@ export default function CommercialReportTab({ report, onJumpToDay, onJumpToSku }
                       <button className="link-btn" onClick={() => onJumpToSku(p.product_id)}>
                         {p.name} →
                       </button>
-                      <div className="mono" style={{ fontSize: '0.72rem', color: '#7C7970' }}>{p.sku}</div>
+                      <div style={{ marginTop: 3 }}><span className="code-chip">{p.sku}</span></div>
                     </td>
                     <td style={{ color: '#5C5A52' }}>{p.category}</td>
                     <td className="num">{fmtInt(p.units_sold)}</td>

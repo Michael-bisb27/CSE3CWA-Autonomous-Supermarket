@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Lock, Search } from 'lucide-react';
-import { fmtAUD, fmtInt } from '../utils/format';
+import { fmtAUD, fmtInt, fmtBatch } from '../utils/format';
 
 export default function AssuranceAuditTab({ runId, assurance, products, initialProductId, onJumpToDay }) {
   const [productId, setProductId] = useState(initialProductId || '');
@@ -225,7 +225,7 @@ export default function AssuranceAuditTab({ runId, assurance, products, initialP
                 <tbody>
                   {ledger.batches.map((b) => (
                     <tr key={b.batch_id}>
-                      <td className="mono">#{b.batch_id}</td>
+                      <td><span className="code-chip">{fmtBatch(b.batch_id)}</span></td>
                       <td>
                         <span className="pill pill-info">{b.source_type}</span>
                       </td>
@@ -272,7 +272,7 @@ export default function AssuranceAuditTab({ runId, assurance, products, initialP
                     <button className="link-btn" onClick={() => setProductId(m.product_id)}>
                       {m.product_name}
                     </button>
-                    <div className="mono" style={{ fontSize: '0.72rem', color: '#7C7970' }}>{m.sku}</div>
+                    <div style={{ marginTop: 3 }}><span className="code-chip">{m.sku}</span></div>
                   </td>
                   <td>
                     <span
@@ -287,12 +287,12 @@ export default function AssuranceAuditTab({ runId, assurance, products, initialP
                       {m.movement_type}
                     </span>
                   </td>
-                  <td className="num">#{m.batch_id}</td>
+                  <td className="num"><span className="code-chip">{fmtBatch(m.batch_id)}</span></td>
                   <td className="num" style={{ color: m.qty_delta < 0 ? '#991B1B' : '#166534', fontWeight: 600 }}>
                     {m.qty_delta > 0 ? `+${m.qty_delta}` : m.qty_delta}
                   </td>
                   <td className="num">{fmtAUD(m.value_impact)}</td>
-                  <td className="mono" style={{ fontSize: '0.76rem' }}>{m.reference_id}</td>
+                  <td><span className="code-chip">{m.reference_id}</span></td>
                 </tr>
               ))}
             </tbody>
