@@ -21,6 +21,16 @@ export function severityClass(severity) {
   return 'pill-info';
 }
 
+const EXACT_CONDITION_LABELS = {
+  LOW_STOCK: 'Low Stock',
+  SOLD_OUT: 'Sold Out',
+  NEAR_EXPIRY: 'Near Expiry',
+  EXPIRY_WRITEOFF: 'Expired Write-Off',
+  SLOW_MOVING: 'Slow-Moving',
+  REPLENISHMENT_ORDERED: 'Replenishment',
+  CASH_CONSTRAINED: 'Cash Constrained',
+};
+
 export function conditionLabel(type) {
-  return String(type || '').replace(/_/g, ' ');
+  return EXACT_CONDITION_LABELS[type] || String(type || '').replace(/_/g, ' ');
 }

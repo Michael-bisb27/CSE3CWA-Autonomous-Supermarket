@@ -32,16 +32,38 @@ function runSimulation(db, options = {}) {
 
   seedProducts(db);
 
+  const overrides = options.openingQuantities || null;
   const products = db
     .prepare('SELECT * FROM products ORDER BY product_id ASC')
     .all()
-    .map((p) => ({
-      ...p,
-      unit_cost_cents: toCents(p.unit_cost),
-      unit_price_cents: toCents(p.unit_price),
-      margin_cents: toCents(p.unit_price) - toCents(p.unit_cost),
-      mission_tags: JSON.parse(p.mission_tags_json),
-    }));
+    .map((p) => {
+      const effectiveQty =
+        overrides && Object.prototype.hasOwnProperty.call(overrides, p.product_id)
+          ? overrides[p.product_id]
+          : p.initial_qty;
+
+      if (
+        typeof effectiveQty !== 'number' ||
+        !Number.isFinite(effectiveQty) ||
+        !Number.isInteger(effectiveQty) ||
+        effectiveQty < 0
+      ) {
+        const err = new Error(
+          `Invalid opening quantity for ${p.sku}: must be a non-negative integer.`
+        );
+        err.code = 'INVALID_OPENING_QUANTITY';
+        throw err;
+      }
+
+      return {
+        ...p,
+        initial_qty: effectiveQty,
+        unit_cost_cents: toCents(p.unit_cost),
+        unit_price_cents: toCents(p.unit_price),
+        margin_cents: toCents(p.unit_price) - toCents(p.unit_cost),
+        mission_tags: JSON.parse(p.mission_tags_json),
+      };
+    });
 
   const openingInventoryCostCents = products.reduce(
     (sum, p) => sum + p.unit_cost_cents * p.initial_qty,
@@ -49,9 +71,11 @@ function runSimulation(db, options = {}) {
   );
   const openingBudgetCents = toCents(SIMULATION_CONFIG.openingInventoryBudget);
   if (openingInventoryCostCents > openingBudgetCents) {
-    throw new Error(
-      `Opening inventory cost A$${fromCents(openingInventoryCostCents)} exceeds budget A$${SIMULATION_CONFIG.openingInventoryBudget}`
+    const err = new Error(
+      `Opening inventory cost A$${fromCents(openingInventoryCostCents).toFixed(2)} exceeds maximum budget A$${SIMULATION_CONFIG.openingInventoryBudget.toFixed(2)}`
     );
+    err.code = 'BUDGET_EXCEEDED';
+    throw err;
   }
 
   const openingCashCents = toCents(SIMULATION_CONFIG.openingCash);

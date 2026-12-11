@@ -95,25 +95,80 @@ app.get('/api/runs', (req, res) => {
 // Trigger a brand-new 60-day simulation (append-only, never alters existing runs)
 app.post('/api/runs', (req, res) => {
   try {
-    const requestedSeed =
-      req.body && req.body.seed !== undefined && req.body.seed !== ''
-        ? parseInt(req.body.seed, 10)
-        : undefined;
-    const seed = Number.isInteger(requestedSeed) ? requestedSeed : undefined;
+    const body = req.body || {};
+
+    // Strict seed validation
+    let seed;
+    if (body.seed !== undefined && body.seed !== '' && body.seed !== null) {
+      const numSeed = Number(body.seed);
+      if (!Number.isInteger(numSeed) || numSeed < 0 || numSeed > 2147483647) {
+        return res.status(400).json({
+          error: 'INVALID_SEED',
+          message: 'Seed must be a non-negative integer between 0 and 2147483647.',
+        });
+      }
+      seed = numSeed;
+    }
+
+    // Strict opening cash boundary check (fixed at A$15,000)
+    if (body.openingCash !== undefined && Number(body.openingCash) !== SIMULATION_CONFIG.openingCash) {
+      return res.status(400).json({
+        error: 'INVALID_OPENING_CASH',
+        message: `Opening operating cash is fixed at A$${SIMULATION_CONFIG.openingCash.toFixed(2)}.`,
+      });
+    }
+
+    // Strict opening inventory quantity validation (reject negative, fractional, non-numeric, unknown SKU)
+    let openingQuantities;
+    if (body.openingQuantities !== undefined) {
+      if (
+        typeof body.openingQuantities !== 'object' ||
+        body.openingQuantities === null ||
+        Array.isArray(body.openingQuantities)
+      ) {
+        return res.status(400).json({
+          error: 'INVALID_OPENING_QUANTITY',
+          message: 'openingQuantities must be an object mapping product_id to non-negative integer quantities.',
+        });
+      }
+      const validIds = new Set(
+        db.prepare('SELECT product_id FROM products').all().map((r) => r.product_id)
+      );
+      openingQuantities = {};
+      for (const [prodId, rawQty] of Object.entries(body.openingQuantities)) {
+        if (!validIds.has(prodId)) {
+          return res.status(400).json({
+            error: 'UNKNOWN_PRODUCT_ID',
+            message: `Unknown product_id: ${prodId}`,
+          });
+        }
+        if (typeof rawQty !== 'number' || !Number.isFinite(rawQty) || !Number.isInteger(rawQty) || rawQty < 0) {
+          return res.status(400).json({
+            error: 'INVALID_OPENING_QUANTITY',
+            message: `Opening quantity for ${prodId} must be a non-negative whole integer.`,
+          });
+        }
+        openingQuantities[prodId] = rawQty;
+      }
+    }
 
     const { run, durationMs } = runSimulation(db, {
       seed,
+      openingQuantities,
       isSubmitted: false,
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       run,
       durationMs,
       message: `Completed 60-day simulation ${run.run_id} in ${durationMs}ms.`,
     });
   } catch (err) {
+    if (err.code === 'BUDGET_EXCEEDED' || err.code === 'INVALID_OPENING_QUANTITY') {
+      return res.status(400).json({ error: err.code, message: err.message });
+    }
     console.error('Simulation error:', err);
-    res.status(500).json({ error: 'SIMULATION_FAILED', message: err.message });
+    return res.status(500).json({ error: 'SIMULATION_FAILED', message: err.message });
   }
 });
 

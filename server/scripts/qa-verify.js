@@ -150,7 +150,26 @@ async function runQa() {
     const putRes = await httpRequest('PUT', `/api/runs/${SUBMITTED_RUN_ID}`, { closing_cash: 999999 });
     assert.strictEqual(putRes.status, 403, 'PUT on Submitted Run must return HTTP 403');
     assert.strictEqual(putRes.body.error, 'IMMUTABLE_HISTORY');
-    console.log('[PASS] (f1) Live API assurance=PASS & HTTP 403 enforced on DELETE/PUT mutation attempts');
+
+    const patchRes = await httpRequest('PATCH', `/api/runs/${SUBMITTED_RUN_ID}`, { status: 'EDITED' });
+    assert.strictEqual(patchRes.status, 403, 'PATCH on Submitted Run must return HTTP 403');
+    assert.strictEqual(patchRes.body.error, 'IMMUTABLE_HISTORY');
+
+    // Strict input validation gates (HTTP 400 on negative, fractional, over-budget, or altered cash)
+    const negRes = await httpRequest('POST', '/api/runs', { openingQuantities: { 'PRD-001': -5 } });
+    assert.strictEqual(negRes.status, 400, 'Negative opening qty must return HTTP 400');
+
+    const fracRes = await httpRequest('POST', '/api/runs', { openingQuantities: { 'PRD-001': 12.5 } });
+    assert.strictEqual(fracRes.status, 400, 'Fractional opening qty must return HTTP 400');
+
+    const overRes = await httpRequest('POST', '/api/runs', { openingQuantities: { 'PRD-059': 5000 } });
+    assert.strictEqual(overRes.status, 400, 'Over-budget (>A$40,000) opening stock must return HTTP 400');
+    assert.strictEqual(overRes.body.error, 'BUDGET_EXCEEDED');
+
+    const cashRes = await httpRequest('POST', '/api/runs', { openingCash: 25000 });
+    assert.strictEqual(cashRes.status, 400, 'Altered opening cash must return HTTP 400');
+
+    console.log('[PASS] (f1) Live API assurance=PASS, HTTP 403 on DELETE/PUT/PATCH, & HTTP 400 on invalid/over-budget inputs');
   } finally {
     await stopServerInstance(server);
   }

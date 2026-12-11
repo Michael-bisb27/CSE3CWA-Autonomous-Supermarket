@@ -16,6 +16,7 @@ import DailyInspectorTab from './components/DailyInspectorTab';
 import AssuranceAuditTab from './components/AssuranceAuditTab';
 import ModelCatalogueTab from './components/ModelCatalogueTab';
 import AiNotesTab from './components/AiNotesTab';
+import NewRunModal from './components/NewRunModal';
 
 const TABS = [
   { id: 'report', label: '60-Day Commercial Report', icon: BarChart3 },
@@ -35,6 +36,7 @@ export default function App() {
   const [auditProductId, setAuditProductId] = useState('');
   const [loading, setLoading] = useState(true);
   const [simulating, setSimulating] = useState(false);
+  const [showNewRunModal, setShowNewRunModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState('');
 
@@ -79,19 +81,20 @@ export default function App() {
     };
   }, [activeRunId]);
 
-  async function handleNewSimulation() {
+  async function handleNewSimulation(payload = {}) {
     setSimulating(true);
     try {
       const res = await fetch('/api/runs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'Simulation failed');
       await fetchRunsAndCatalogue();
       setActiveRunId(data.run.run_id);
       setActiveTab('report');
+      setShowNewRunModal(false);
       showToast(`New 60-day run ${data.run.run_id} completed in ${data.durationMs}ms`);
     } catch (err) {
       showToast(`Error: ${err.message}`);
@@ -170,8 +173,8 @@ export default function App() {
 
             <button
               className="btn-primary"
-              onClick={handleNewSimulation}
-              disabled={simulating}
+              onClick={() => setShowNewRunModal(true)}
+              disabled={simulating || !catalogue}
             >
               <Plus size={15} />
               {simulating ? 'Simulating 60 Days...' : '+ New 60-Day Simulation'}
@@ -240,6 +243,15 @@ export default function App() {
           </>
         )}
       </main>
+
+      {showNewRunModal && catalogue && (
+        <NewRunModal
+          catalogue={catalogue}
+          onClose={() => setShowNewRunModal(false)}
+          onLaunch={handleNewSimulation}
+          simulating={simulating}
+        />
+      )}
 
       {toast && <div className="toast">{toast}</div>}
     </div>
