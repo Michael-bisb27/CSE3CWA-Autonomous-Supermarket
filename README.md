@@ -28,7 +28,7 @@ npm run dev
 - **Immutability Enforcement:** All completed runs, batches, transactions, inventory movements, Store Brain logs, and daily summaries are strictly **append-only**. Any `PUT`, `PATCH`, or `DELETE` request against `/api/*` returns `HTTP 403 IMMUTABLE_HISTORY`.
 - **Inspecting vs. Triggering New Runs:**
   - Use the top-bar **Run Selector** to inspect `RUN-2026-SWANSTON-01` (badged `SUBMITTED RUN (LOCKED)`) or any newly created run.
-  - Click **"+ New 60-Day Simulation"** in the top bar to execute an independent new 60-day run (completes in `< 500ms` inside a single SQLite transaction) without modifying the locked Submitted Run.
+  - Click **"+ New Simulation"** in the top bar to execute an independent new 60-day run (completes in `< 700ms` inside a single SQLite transaction) without modifying the locked Submitted Run.
 
 ---
 
@@ -37,7 +37,7 @@ npm run dev
 ```text
 +-------------------------------------------------------------------------+
 |  React (Vite) Frontend — "Melbourne CBD Retail & Financial Ledger"      |
-|  [60-Day Report] [Daily Inspector] [Assurance & Audit] [Model] [Notes]  |
+|  [60-Day Report] [Daily Inspector] [Assurance & Audit] [Model & Catalogue] |
 +------------------------------------+------------------------------------+
                                      | REST / JSON (/api/runs, /catalogue)
                                      v

@@ -4,7 +4,6 @@ import CommercialReportTab from './components/CommercialReportTab';
 import DailyInspectorTab from './components/DailyInspectorTab';
 import AssuranceAuditTab from './components/AssuranceAuditTab';
 import ModelCatalogueTab from './components/ModelCatalogueTab';
-import AiNotesTab from './components/AiNotesTab';
 import NewRunModal from './components/NewRunModal';
 
 const TABS = [
@@ -12,7 +11,6 @@ const TABS = [
   { id: 'daily', label: 'Daily Report Inspector (Days 1–60)' },
   { id: 'assurance', label: 'Commercial Assurance & Audit' },
   { id: 'model', label: 'Model Declaration & Catalogue' },
-  { id: 'notes', label: 'AI Collaboration & System Notes' },
 ];
 
 export default function App() {
@@ -219,7 +217,6 @@ export default function App() {
                 onJumpToSku={handleJumpToSku}
               />
             )}
-            {activeTab === 'notes' && <AiNotesTab runId={activeRunId} />}
           </>
         )}
       </main>
