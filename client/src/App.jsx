@@ -141,6 +141,8 @@ export default function App() {
   }
 
   const activeRunMeta = runs.find((r) => r.run_id === activeRunId);
+  const getRunDisplayName = (run, index) =>
+    run.is_submitted ? 'Swanston Baseline Run' : `Swanston Simulation Run #${index + 1}`;
   const assuranceStatus = report?.part4?.overallStatus || 'PASS';
   const passedChecksCount = report?.part4?.checks
     ? Object.values(report.part4.checks).filter((c) => c.status === 'PASS').length
@@ -169,42 +171,47 @@ export default function App() {
           <div className="monogram">SAM</div>
           <div>
             <h1 className="sidebar-store-name">Swanston Market</h1>
-            <p className="sidebar-store-sub">Melbourne CBD · Store #01</p>
+            <p className="sidebar-store-sub">Melbourne CBD</p>
           </div>
-        </div>
-
-        <div className="live-status-row">
-          <span className="live-dot" />
-          <span>Store Brain Online · Unstaffed</span>
         </div>
 
         {/* 2. Simulation Run Control Module */}
         <div className="sidebar-run-card">
-          <div className="sidebar-module-label">Simulation Ledger</div>
+          {/* Row 1: Header row */}
+          <div className="sidebar-run-header">
+            <span className="sidebar-module-label">Simulation Ledger</span>
+            <span className={`sidebar-lock-badge ${activeRunMeta?.is_submitted ? '' : 'archive'}`}>
+              <Lock size={10} />
+              {activeRunMeta?.is_submitted ? 'Locked' : 'Read-Only'}
+            </span>
+          </div>
+
+          {/* Row 2: Full-width run selector */}
           <select
             className="sidebar-run-select"
             value={activeRunId}
             onChange={(e) => setActiveRunId(e.target.value)}
             aria-label="Active Simulation Run"
           >
-            {runs.map((r) => (
+            {runs.map((r, idx) => (
               <option key={r.run_id} value={r.run_id}>
-                {r.run_id} {r.is_submitted ? '(Submitted)' : ''}
+                {getRunDisplayName(r, idx)}
               </option>
             ))}
           </select>
 
-          <div className="sidebar-lock-row">
-            <span className={`sidebar-lock-badge ${activeRunMeta?.is_submitted ? '' : 'archive'}`}>
-              <Lock size={10} />
-              {activeRunMeta?.is_submitted ? 'Submitted · Append-Only' : 'Archived · Read-Only'}
+          {/* Row 3: Full-width Copy ID inset bar */}
+          <div className="sidebar-id-bar">
+            <span className="sidebar-id-text" title={activeRunId}>
+              {activeRunId || '—'}
             </span>
             <button className="sidebar-copy-btn" onClick={handleCopyRunId} title="Copy Run ID">
               {copied ? <Check size={10} /> : <Copy size={10} />}
-              <span>{copied ? 'Copied' : 'Copy ID'}</span>
+              <span>{copied ? 'Copied' : 'Copy'}</span>
             </button>
           </div>
 
+          {/* Row 4: Full-width New 60-Day Run button */}
           <button
             className="sidebar-new-btn"
             onClick={() => setShowNewRunModal(true)}
